@@ -10,12 +10,15 @@ Where the work stands. Update this file in the same commit as the work: move a t
 | 2026-12-15 | Claude Code AI attribution turned off in `.claude/settings.json` (D17) |
 | 2026-12-15 | Workspace skeleton, `.env.example` and Postgres 17 in `docker-compose.yml` |
 | 2026-12-15 | `PROJECT_CONTEXT.md` removed. Its content lives in `PRD.md`, `TECH.md` and `DB.md` |
+| 2026-12-15 | `PROGRESS.md` added and linked in `AGENTS.md` |
+| 2026-12-15 | Root tooling: TypeScript 6.0 strict, ESLint, Prettier, Vitest and the `lint`, `typecheck`, `test` scripts |
+| 2026-12-15 | GitHub Actions CI runs format check, lint, typecheck and Vitest on pushes to `dev` and on pull requests |
 
 ## In progress
 
 | Who | What |
 |---|---|
-| Mario | Root tooling (TypeScript, ESLint, Prettier, Vitest) and CI on `dev` |
+| - | Nothing right now |
 
 ## Next
 
