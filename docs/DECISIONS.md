@@ -1,6 +1,6 @@
 # LeadBuddy - Decisions
 
-The decisions the team has agreed on. If any file in the project contradicts this list, this list wins. Details are in `PROJECT_CONTEXT.md`.
+The decisions the team has agreed on. If any file in the project contradicts this list, this list wins.
 
 ## Active decisions
 

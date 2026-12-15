@@ -1,6 +1,6 @@
 # LeadBuddy - Technical Design (TECH)
 
-How we build it. Read `DECISIONS.md`, `PROJECT_CONTEXT.md` and `PRD.md` first. The data model is in `DB.md`.
+How we build it. Read `DECISIONS.md` and `PRD.md` first. The data model is in `DB.md`.
 
 ## 1. Architecture
 
@@ -47,7 +47,7 @@ leadbuddy/
   packages/
     ai/           client, prompts/, schemas/, normalize/, eval/
     db/           prisma/schema.prisma, prisma/migrations/, seed, client, domain logic
-  docs/           DECISIONS.md, PROJECT_CONTEXT.md, PRD.md, TECH.md, DB.md
+  docs/           DECISIONS.md, PRD.md, TECH.md, DB.md
   uploads/        processed images (git-ignored)
   AGENTS.md
   docker-compose.yml

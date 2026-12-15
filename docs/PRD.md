@@ -1,6 +1,6 @@
 # LeadBuddy - Product Requirements (PRD)
 
-What we build and why. Read `DECISIONS.md` and `PROJECT_CONTEXT.md` first. If this file contradicts them, they win.
+What we build and why. Read `DECISIONS.md` first. If this file contradicts it, it wins.
 
 Older names "CommentCart" and "Нарачко" mean LeadBuddy.
 

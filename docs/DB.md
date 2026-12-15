@@ -1,6 +1,6 @@
 # LeadBuddy - Database (DB)
 
-The data model. Read `DECISIONS.md`, `PROJECT_CONTEXT.md`, `PRD.md` and `TECH.md` first. This file is the source for `packages/db/prisma/schema.prisma`. Change this file first, then the schema, then the migration.
+The data model. Read `DECISIONS.md`, `PRD.md` and `TECH.md` first. This file is the source for `packages/db/prisma/schema.prisma`. Change this file first, then the schema, then the migration.
 
 ## 1. Conventions
 

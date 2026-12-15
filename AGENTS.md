@@ -5,11 +5,10 @@ Every AI coding agent must read this file and follow it before changing anything
 ## 1. Read first, in this order
 
 1. `docs/DECISIONS.md`
-2. `docs/PROJECT_CONTEXT.md`
-3. `docs/PRD.md`
-4. `docs/TECH.md`
-5. `docs/DB.md`
-6. `AGENTS.md` (this file)
+2. `docs/PRD.md`
+3. `docs/TECH.md`
+4. `docs/DB.md`
+5. `AGENTS.md` (this file)
 
 Read the code you will change, and its tests, before editing.
 
@@ -17,7 +16,7 @@ Read the code you will change, and its tests, before editing.
 
 If two documents disagree, the higher one wins:
 
-1. `DECISIONS.md` (with `PROJECT_CONTEXT.md` as its detail)
+1. `DECISIONS.md`
 2. `PRD.md`
 3. `TECH.md` and `DB.md`
 4. `AGENTS.md`
@@ -126,7 +125,7 @@ Update in the same commit or the next one, before pushing:
 | AI response schema or prompt contract | `TECH.md` section 5 |
 | Agent workflow rule | `AGENTS.md` |
 
-`DECISIONS.md` and `PROJECT_CONTEXT.md` are changed only by the team.
+`DECISIONS.md` is changed only by the team.
 
 ## 10. Definition of done
 
