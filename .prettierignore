@@ -9,3 +9,4 @@ uploads
 docs
 AGENTS.md
 **/generated
+next-env.d.ts
