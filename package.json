@@ -8,6 +8,7 @@
   "packageManager": "pnpm@12.29.0",
   "scripts": {
     "dev": "pnpm --filter @leadbuddy/web dev",
+    "dev:worker": "pnpm --filter @leadbuddy/worker dev",
     "build": "pnpm -r --if-present build",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json && pnpm -r --if-present typecheck",
