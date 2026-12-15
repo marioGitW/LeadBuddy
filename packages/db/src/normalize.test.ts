@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAliasesNormalized, normalizeText } from "./normalize.js";
+import { buildAliasesNormalized, normalizeText } from "./normalize.ts";
 
 describe("normalizeText", () => {
   it("maps Cyrillic and Latin spellings to the same form", () => {

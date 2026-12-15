@@ -1,5 +1,5 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "./generated/prisma/client.js";
+import { PrismaClient } from "./generated/prisma/client.ts";
 
 /** Creates a Prisma client for PostgreSQL. Call once per process and reuse it. */
 export function createPrismaClient(connectionString = process.env.DATABASE_URL): PrismaClient {

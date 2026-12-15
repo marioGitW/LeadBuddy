@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUSINESS_ID, buildSeedData } from "./seed-data.js";
+import { BUSINESS_ID, buildSeedData } from "./seed-data.ts";
 
 const data = buildSeedData(new Date("2026-12-15T12:00:00Z"));
 

@@ -4,8 +4,8 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import bcrypt from "bcryptjs";
-import { createPrismaClient } from "../src/client.js";
-import { buildSeedData } from "../src/seed-data.js";
+import { createPrismaClient } from "../src/client.ts";
+import { buildSeedData } from "../src/seed-data.ts";
 
 const rootEnv = fileURLToPath(new URL("../../../.env", import.meta.url));
 if (existsSync(rootEnv)) {

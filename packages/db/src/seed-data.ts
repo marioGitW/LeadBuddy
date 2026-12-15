@@ -11,8 +11,8 @@ import type {
   OrderStatus,
   Script,
   VariantAttribute,
-} from "./generated/prisma/enums.js";
-import { buildAliasesNormalized, normalizeText } from "./normalize.js";
+} from "./generated/prisma/enums.ts";
+import { buildAliasesNormalized, normalizeText } from "./normalize.ts";
 
 const TABLE_CODES = {
   business: "0001",
