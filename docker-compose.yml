@@ -1,3 +1,14 @@
+# Local development: `docker compose up -d postgres` and run web and worker with pnpm.
+# Whole stack (demo): `docker compose up -d --build` (TECH.md section 10).
+
+x-app-env: &app-env
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    # Inside Docker the database is reached by its service name, not localhost.
+    DATABASE_URL: postgresql://leadbuddy:leadbuddy@postgres:5432/leadbuddy
+
 services:
   postgres:
     image: postgres:17
@@ -15,6 +26,48 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Applies pending migrations, then exits. Web and worker start after it succeeds.
+  migrate:
+    build:
+      context: .
+      target: app
+    image: leadbuddy-app
+    command: ["pnpm", "db:deploy"]
+    <<: *app-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      target: web
+    image: leadbuddy-web
+    restart: unless-stopped
+    init: true
+    <<: *app-env
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./uploads:/app/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    build:
+      context: .
+      target: worker
+    image: leadbuddy-worker
+    restart: unless-stopped
+    init: true
+    <<: *app-env
+    volumes:
+      - ./uploads:/app/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   pgdata:

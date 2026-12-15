@@ -1,0 +1,16 @@
+.git
+.github
+.claude
+.env
+.env.*
+!.env.example
+**/node_modules
+**/.next
+**/generated
+**/*.tsbuildinfo
+**/next-env.d.ts
+coverage
+playwright-report
+test-results
+uploads
+*.log
