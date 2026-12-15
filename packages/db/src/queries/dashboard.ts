@@ -1,0 +1,15 @@
+import type { PrismaClient } from "../generated/prisma/client.ts";
+
+/** Numbers for the dashboard home page, scoped to one business. */
+export async function getDashboardSummary(businessId: string, db: PrismaClient) {
+  const [business, activeProducts, waitingComments, newOrders] = await Promise.all([
+    db.business.findUniqueOrThrow({
+      where: { id: businessId },
+      select: { name: true, automationLevel: true },
+    }),
+    db.product.count({ where: { businessId, archivedAt: null } }),
+    db.comment.count({ where: { businessId, status: "waiting_human" } }),
+    db.order.count({ where: { businessId, status: "new" } }),
+  ]);
+  return { business, activeProducts, waitingComments, newOrders };
+}
