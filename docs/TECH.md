@@ -221,6 +221,15 @@ Private replies and DMs go only to users in the business's test account list. Wi
 
 All cron times are Europe/Skopje. Jobs are idempotent: running a job twice must not send a reply twice or create a duplicate order.
 
+Worker structure (`apps/worker/src`):
+
+- `ports/` holds the interfaces the jobs use: `InstagramClient` (section 6) and `AiClient` (section 5). `packages/ai` and the real Instagram client will implement them.
+- `mocks/` holds the implementations used until then. The Instagram mock returns no new comments or messages and answers writes with fake IDs. The AI mock returns `ai_not_configured`, so every comment waits for a human.
+- `jobs/` holds one handler per job. Each takes the `businessId` from the payload and scopes every query to it. Retries: 429 and 5xx from Instagram are retried with backoff, other errors mark the reply or post as failed.
+- `lib/token-crypto.ts` encrypts Instagram tokens (section 11). `lib/automation.ts` holds the automation level rules (PRD.md AC-C6 to AC-C9).
+- `extract-order` only logs the extracted fields for now. Creating the `dm` order needs the server-side price calculation that comes with the orders feature.
+- Run it with `pnpm dev:worker`. Handler tests in `jobs/jobs.test.ts` run against the local Postgres, so `pnpm test` needs `docker compose up -d postgres`.
+
 ## 8. Logging
 
 - pino JSON logs to stdout in web and worker.
