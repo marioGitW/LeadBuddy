@@ -22,7 +22,7 @@ Instagram API calls happen only in the worker, except the OAuth flow in `apps/we
 |---|---|
 | Runtime | Node.js 24 LTS |
 | Package manager | pnpm with workspaces |
-| Language | TypeScript (strict) |
+| Language | TypeScript 6.0 (strict). Stay on 6.0 until typescript-eslint supports 7 |
 | Web | Next.js 16 (App Router), React, Tailwind CSS, shadcn/ui |
 | API | Next.js route handlers, Zod |
 | Auth | Auth.js with credentials (bcrypt) |
