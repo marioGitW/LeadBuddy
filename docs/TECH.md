@@ -25,9 +25,9 @@ Instagram API calls happen only in the worker, except the OAuth flow in `apps/we
 | Language | TypeScript 6.0 (strict). Stay on 6.0 until typescript-eslint supports 7 |
 | Web | Next.js 16 (App Router), React, Tailwind CSS, shadcn/ui |
 | API | Next.js route handlers, Zod |
-| Auth | Auth.js with credentials (bcrypt) |
+| Auth | Auth.js with credentials (bcrypt, through the pure JS `bcryptjs` package, so no native build is needed on Windows) |
 | Jobs | pg-boss |
-| Database | PostgreSQL 17, Prisma, `pg_trgm` |
+| Database | PostgreSQL 17, Prisma 7 (`prisma-client` generator with the `@prisma/adapter-pg` driver adapter), `pg_trgm`. Config in `packages/db/prisma.config.ts`, which reads the root `.env`. Seed runs with `tsx` |
 | AI | OpenAI SDK with Gemini and Groq OpenAI-compatible base URLs |
 | Instagram | Instagram API with Instagram Login (`graph.instagram.com`), plain `fetch` |
 | Images | react-dropzone, react-easy-crop, sharp |
@@ -150,6 +150,7 @@ Other schemas in `packages/ai/schemas`:
 ### 5.4 Normalization and context
 
 - Text is lowercased and transliterated so Cyrillic and Latin map to the same form (for example "ц" and "c", "ч" and "c", "ш" and "s").
+- The function is `normalizeText` in `packages/db/src/normalize.ts`, because the seed and every product write need it to fill `aliases_normalized` and `city_normalized`. `packages/ai` imports it from `@leadbuddy/db` and does not keep its own copy.
 - Products are matched by `pg_trgm` similarity against normalized aliases (see `DB.md`).
 - City is matched against `delivery_zones` with the same normalization.
 
