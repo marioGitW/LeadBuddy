@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { createAiService, loadAiConfig } from "@leadbuddy/ai";
 import { createPrismaClient } from "@leadbuddy/db";
 import { PgBoss } from "pg-boss";
 import { loadConfig } from "./config.ts";
@@ -22,18 +23,27 @@ boss.on("error", (error) => log.error({ err: error }, "pg-boss error"));
 
 await boss.start();
 
-// Instagram and the AI are mocked until their real clients are built.
+// The AI runs when at least one provider has a key and a model in .env, else it is mocked.
+// Instagram stays mocked until its real client is built.
+const aiConfig = loadAiConfig();
+const ai =
+  aiConfig.providers.length > 0 ? createAiService({ db, config: aiConfig }) : new MockAiClient();
+
 await startWorker(boss, (enqueue) => ({
   db,
   ig: new MockInstagramClient(log),
-  ai: new MockAiClient(),
+  ai,
   log,
   config,
   enqueue,
   skipNextPoll: new Set(),
   now: () => new Date(),
 }));
-log.warn("instagram and ai are mocked: nothing is sent and every comment waits for a human");
+log.info({ aiProviders: aiConfig.providers.map((p) => `${p.name}:${p.model}`) }, "ai providers");
+if (aiConfig.providers.length === 0) {
+  log.warn("no ai keys: every comment waits for a human");
+}
+log.warn("instagram is mocked: nothing is sent to instagram");
 
 let stopping = false;
 async function shutdown(signal: string) {

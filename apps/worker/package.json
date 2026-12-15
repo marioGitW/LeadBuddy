@@ -9,6 +9,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@leadbuddy/ai": "workspace:*",
     "@leadbuddy/db": "workspace:*",
     "pg-boss": "^12.42.0",
     "pino": "^10.4.0",
