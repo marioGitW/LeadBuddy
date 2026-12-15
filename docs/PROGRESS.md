@@ -25,5 +25,5 @@ Where the work stands. Update this file in the same commit as the work: move a t
 
 1. `apps/web`: Next.js 16 with Tailwind, shadcn/ui and Auth.js login for the seeded owner
 2. `apps/worker`: pg-boss worker with the jobs in `TECH.md` section 7, Instagram and AI mocked
-3. `packages/ai`: Gemini and Groq client with fallback, Zod schemas, Cyrillic and Latin normalization
+3. `packages/ai`: Gemini and Groq client with fallback, Zod schemas, prompts, context building with `normalizeText` from `@leadbuddy/db`
 4. Playwright tests (`TECH.md` section 9) and running them on pull requests to `main`
