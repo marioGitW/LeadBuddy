@@ -11,7 +11,11 @@
     "typecheck": "tsc -p tsconfig.json && pnpm -r --if-present typecheck",
     "test": "vitest run",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @leadbuddy/db generate",
+    "db:migrate": "pnpm --filter @leadbuddy/db db:migrate",
+    "db:deploy": "pnpm --filter @leadbuddy/db db:deploy",
+    "db:seed": "pnpm --filter @leadbuddy/db db:seed"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

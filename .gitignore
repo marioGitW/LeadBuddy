@@ -33,3 +33,6 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 .claude/settings.local.json
+
+# Generated Prisma client
+packages/db/src/generated/
