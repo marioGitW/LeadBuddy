@@ -9,6 +9,7 @@ Every AI coding agent must read this file and follow it before changing anything
 3. `docs/TECH.md`
 4. `docs/DB.md`
 5. `AGENTS.md` (this file)
+6. `docs/PROGRESS.md` (what is done, in progress and next)
 
 Read the code you will change, and its tests, before editing.
 
@@ -100,7 +101,8 @@ Also never:
 5. Write or update tests.
 6. Run the definition of done checks (section 10).
 7. Update the documents if behavior, schema, config or contracts changed.
-8. Commit to `dev` with a short message.
+8. Update `docs/PROGRESS.md`: move the task to Done with the date, and adjust Next if needed.
+9. Commit to `dev` with a short message.
 
 ## 8. Database changes
 
@@ -124,6 +126,7 @@ Update in the same commit or the next one, before pushing:
 | Schema, index, enum, retention | `DB.md` |
 | AI response schema or prompt contract | `TECH.md` section 5 |
 | Agent workflow rule | `AGENTS.md` |
+| Task started, finished or reordered | `docs/PROGRESS.md` |
 
 `DECISIONS.md` is changed only by the team.
 
