@@ -15,6 +15,26 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: leadbuddy
+          POSTGRES_PASSWORD: leadbuddy
+          POSTGRES_DB: leadbuddy
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U leadbuddy -d leadbuddy"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://leadbuddy:leadbuddy@localhost:5432/leadbuddy
+      SEED_OWNER_PASSWORD: ci-only-password
+
     steps:
       - uses: actions/checkout@v7
 
@@ -30,3 +50,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+
+      # Migrations must apply to an empty database, and the seed must be idempotent.
+      - run: pnpm db:deploy
+      - run: pnpm db:seed
+      - run: pnpm db:seed
