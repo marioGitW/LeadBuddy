@@ -1,0 +1,278 @@
+# LeadBuddy - Technical Design (TECH)
+
+How we build it. Read `DECISIONS.md`, `PROJECT_CONTEXT.md` and `PRD.md` first. The data model is in `DB.md`.
+
+## 1. Architecture
+
+| Component | Responsibility |
+|---|---|
+| `apps/web` (Next.js) | Dashboard, REST API (route handlers), auth, public order page, photo upload and processing with sharp, serving `uploads/`, enqueueing jobs |
+| `apps/worker` (Node.js + pg-boss) | Comment and message polling, AI analysis, sending replies, scheduled publishing, token refresh, retention cleanup |
+| `packages/ai` | The only place that talks to AI providers. One OpenAI-compatible client, fallback, prompts, Zod schemas, logging to `ai_calls`, text normalization, evaluation script |
+| `packages/db` | Prisma schema, migrations, seed, Prisma client, shared domain logic that reads the DB (price calculation, lead matching, tenant-scoped queries) |
+| PostgreSQL | All data and the pg-boss job queue. No Redis |
+| `uploads/` | Processed JPEG images |
+| Cloudflare quick tunnel | Public HTTPS URL for the order page and for images Instagram downloads |
+
+Instagram API calls happen only in the worker, except the OAuth flow in `apps/web`.
+
+## 2. Stack and versions
+
+| Area | Choice |
+|---|---|
+| Runtime | Node.js 24 LTS |
+| Package manager | pnpm with workspaces |
+| Language | TypeScript (strict) |
+| Web | Next.js 16 (App Router), React, Tailwind CSS, shadcn/ui |
+| API | Next.js route handlers, Zod |
+| Auth | Auth.js with credentials (bcrypt) |
+| Jobs | pg-boss |
+| Database | PostgreSQL 17, Prisma, `pg_trgm` |
+| AI | OpenAI SDK with Gemini and Groq OpenAI-compatible base URLs |
+| Instagram | Instagram API with Instagram Login (`graph.instagram.com`), plain `fetch` |
+| Images | react-dropzone, react-easy-crop, sharp |
+| Logs | pino (JSON to stdout) |
+| Quality | Vitest, Playwright, ESLint, Prettier, GitHub Actions |
+| Environment | Docker Compose, Cloudflare Tunnel (`cloudflared`) |
+
+Major versions of other libraries are pinned in `pnpm-lock.yaml`. Upgrading a major version needs team agreement.
+
+## 3. Repository structure
+
+```
+leadbuddy/
+  apps/
+    web/          Next.js app (dashboard, API, order page)
+    worker/       pg-boss worker and job handlers
+  packages/
+    ai/           client, prompts/, schemas/, normalize/, eval/
+    db/           prisma/schema.prisma, prisma/migrations/, seed, client, domain logic
+  docs/           DECISIONS.md, PROJECT_CONTEXT.md, PRD.md, TECH.md, DB.md
+  uploads/        processed images (git-ignored)
+  AGENTS.md
+  docker-compose.yml
+  .env.example
+  pnpm-workspace.yaml
+```
+
+## 4. Environment variables
+
+Real values live only in `.env` (git-ignored). `.env.example` lists every name with an empty or dummy value.
+
+| Name | Purpose |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `AUTH_SECRET` | Auth.js session secret |
+| `APP_PUBLIC_URL` | Current public tunnel URL (order page links, image URLs, OAuth redirect) |
+| `TOKEN_ENCRYPTION_KEY` | 32-byte key for AES-256-GCM encryption of Instagram tokens |
+| `IG_APP_ID` | Meta app ID |
+| `IG_APP_SECRET` | Meta app secret |
+| `IG_API_VERSION` | Graph API version used in URLs |
+| `GEMINI_API_KEY` | Google AI Studio key |
+| `GEMINI_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai/` |
+| `GEMINI_MODEL` | Main model ID |
+| `GROQ_API_KEY` | Groq key (Groq, not Grok) |
+| `GROQ_BASE_URL` | `https://api.groq.com/openai/v1` |
+| `GROQ_MODEL` | Fallback model ID |
+| `AI_TIMEOUT_MS` | AI call timeout, default 15000 |
+| `AI_DAILY_LIMIT_PER_BUSINESS` | Max AI calls per business per day, default 500 |
+| `AUTO_REPLY_THRESHOLD` | Confidence for automatic actions, default 0.85 |
+| `POLL_INTERVAL_MINUTES` | Comment and message polling, default 2 |
+| `UPLOADS_DIR` | Path to `uploads/` |
+| `LOG_LEVEL` | pino level, default `info` |
+| `SEED_OWNER_PASSWORD` | Password for the demo owner created by the seed |
+| `FEATURE_WEBHOOKS` | `false`. Later feature |
+| `FEATURE_PUBLIC_DM` | `false`. Later feature |
+| `IG_WEBHOOK_VERIFY_TOKEN` | Only when `FEATURE_WEBHOOKS` is on |
+
+Model IDs are always read from config, never hard-coded. `AUTO_REPLY_THRESHOLD` below 0.85 is not allowed (D7). Raising it needs team agreement based on evaluation data.
+
+## 5. AI module contract (`packages/ai`)
+
+### 5.1 Providers and fallback
+
+- One OpenAI SDK client per provider, created from base URL, key and model in config.
+- Order: Gemini first, Groq second.
+- Timeout: `AI_TIMEOUT_MS` (15 s) per call.
+- Switch to Groq on: network error, HTTP 5xx, HTTP 429 (rate limit), timeout.
+- Invalid JSON or schema failure: one retry on the same provider. If still invalid, try Groq once. If Groq also fails, return `needs_human: true` with reason `ai_failed`.
+- Before each call, check the daily limit for the business (`ai_calls` count today, Europe/Skopje day). Above the limit no call is made and the comment waits for a human with reason `ai_limit`.
+- Evaluation calls are not counted against a business limit.
+
+### 5.2 Comment analysis response
+
+Zod schema `CommentAnalysis`. This is the contract between the AI module, the worker and the dashboard. Changing it means updating this file, `DB.md`, the worker and the dashboard, and needs team agreement.
+
+| Field | Type | Rule |
+|---|---|---|
+| `intent` | enum | `price`, `availability`, `delivery`, `order`, `praise`, `complaint`, `spam`, `other` |
+| `script` | enum | `cyrillic`, `latin` |
+| `product_id` | string or null | Must be an ID from the context sent to the model, else set to null and `needs_human` true |
+| `variant` | string or null | Must be a variant of that product in the knowledge base |
+| `city` | string or null | Cyrillic city name. Must be a delivery zone if delivery is asked |
+| `confidence` | number | 0 to 1 |
+| `needs_human` | boolean | True for missing data, complaints, `never_auto` topics |
+| `reason` | string or null | Short English reason when `needs_human` is true |
+| `reply` | string or null | Macedonian Cyrillic only. Null when no reply should be suggested |
+
+Example:
+
+```json
+{
+  "intent": "price",
+  "script": "latin",
+  "product_id": "0193c0de-...",
+  "variant": "црвени",
+  "city": "Куманово",
+  "confidence": 0.92,
+  "needs_human": false,
+  "reason": null,
+  "reply": "Здраво! Букет 15 рози е 1.080 ден. Доставата до Куманово е 150 ден., истиот ден. Нарачајте преку линкот во профилот."
+}
+```
+
+Post-validation in code (not trusted to the model):
+- `product_id` and `variant` exist in the business knowledge base.
+- `reply` contains no Latin letters except brand names from the knowledge base, and every number in it appears in the context.
+- `intent = complaint` forces `needs_human = true`.
+
+Other schemas in `packages/ai/schemas`:
+- `CaptionSuggestions`: array of exactly 3 strings.
+- `OrderExtraction`: `address`, `phone`, `day`, each string or null, plus `missing` (list of field names).
+
+### 5.3 Prompts
+
+- Stored in `packages/ai/prompts/`, one file per task (`comment-analysis`, `captions`, `order-extraction`).
+- Each prompt has a version string (for example `comment-analysis@3`). The version is logged in every `ai_calls` row and in evaluation results.
+- Any change bumps the version and needs an evaluation run before merging to `main`.
+- Prompts get only the business context needed: matched products, zone, active promotions, rules and tone.
+
+### 5.4 Normalization and context
+
+- Text is lowercased and transliterated so Cyrillic and Latin map to the same form (for example "ц" and "c", "ч" and "c", "ш" and "s").
+- Products are matched by `pg_trgm` similarity against normalized aliases (see `DB.md`).
+- City is matched against `delivery_zones` with the same normalization.
+
+### 5.5 Logging to `ai_calls`
+
+Every call (success or failure, including evaluation) writes one row: business, task, provider, model, prompt version, input and output token counts, latency in ms, status (`ok`, `invalid_json`, `schema_error`, `timeout`, `rate_limited`, `error`), fallback used, and the related comment or message ID. The full prompt and response text are not stored for real buyers.
+
+## 6. Instagram integration
+
+Base: `https://graph.instagram.com/{IG_API_VERSION}`. All calls with plain `fetch` in one module in `apps/worker`.
+
+### 6.1 Endpoints
+
+| Use | Endpoint |
+|---|---|
+| OAuth authorize | `https://www.instagram.com/oauth/authorize` |
+| Short-lived token | `POST https://api.instagram.com/oauth/access_token` |
+| Long-lived token | `GET /access_token?grant_type=ig_exchange_token` |
+| Refresh token | `GET /refresh_access_token?grant_type=ig_refresh_token` |
+| Account | `GET /me?fields=user_id,username` |
+| Create container | `POST /{ig-user-id}/media` (`image_url`, `caption`, `is_carousel_item`, `media_type=CAROUSEL`, `children`) |
+| Container status | `GET /{container-id}?fields=status_code` |
+| Publish | `POST /{ig-user-id}/media_publish` (`creation_id`) |
+| List media | `GET /{ig-user-id}/media?fields=id,caption,timestamp,permalink` |
+| Comments | `GET /{ig-media-id}/comments?fields=id,text,timestamp,from,replies` |
+| Public reply | `POST /{ig-comment-id}/replies` |
+| Hide comment | `POST /{ig-comment-id}?hide=true` |
+| Private reply (testers) | `POST /{ig-user-id}/messages` with `recipient.comment_id` |
+| Conversations (testers) | `GET /{ig-user-id}/conversations` and `GET /{conversation-id}?fields=messages` |
+| Send DM (testers) | `POST /{ig-user-id}/messages` with `recipient.id` |
+
+Private replies and DMs go only to users in the business's test account list. With `FEATURE_PUBLIC_DM` off, the code refuses to message anyone else.
+
+### 6.2 Polling
+
+- Comments: every `POLL_INTERVAL_MINUTES` (2) for posts published in the last 30 days.
+- Messages: every 2 minutes, only if private messages are on and the business has test accounts.
+- New items are inserted with `ON CONFLICT DO NOTHING` on the Instagram ID.
+
+### 6.3 Tokens
+
+- Long-lived tokens (valid about 60 days) are stored encrypted with AES-256-GCM.
+- Daily job refreshes tokens older than 7 days.
+- If a refresh fails or the token is invalid (error code 190), the account is marked `needs_reconnect` and the owner sees a banner. Polling stops for that account.
+
+### 6.4 Errors and rate limits
+
+- Read `X-Business-Use-Case-Usage` on every response. If any value is above 80%, skip the next polling cycle for that account and log a warning.
+- HTTP 429 or rate-limit error codes: exponential backoff (1, 2, 4, 8 minutes, max 15) through pg-boss retry.
+- HTTP 5xx: retry up to 3 times with backoff.
+- Other 4xx: no retry, log, and show the error on the related post, reply or order.
+
+## 7. Background jobs (pg-boss)
+
+| Job | Trigger | What it does |
+|---|---|---|
+| `poll-comments` | Cron every 2 min | For each connected account, fetch new comments on posts from the last 30 days, store them, enqueue `analyze-comment` |
+| `analyze-comment` | New comment | Normalize, build context, call AI, store `comment_analyses`, create lead, apply automation level |
+| `send-reply` | Approval or auto rule | Send public reply or hide, store result in `replies` |
+| `send-private-reply` | Lead from a tester | Send the one private reply, store in `dm_messages` |
+| `poll-messages` | Cron every 2 min | Fetch tester messages, store, enqueue `extract-order` |
+| `extract-order` | New tester message | AI extraction, create order with `source = dm` or flag for human |
+| `publish-post` | Scheduled time (`startAfter`) | Create containers, poll status every 5 s up to 5 min, publish, store `ig_media_id` |
+| `refresh-ig-tokens` | Cron daily 03:00 | Refresh tokens older than 7 days |
+| `cleanup-retention` | Cron weekly, Sunday 04:00 | Delete data past retention (see `DB.md`) |
+
+All cron times are Europe/Skopje. Jobs are idempotent: running a job twice must not send a reply twice or create a duplicate order.
+
+## 8. Logging
+
+- pino JSON logs to stdout in web and worker.
+- Every log line has `service`, `job` (worker), `businessId` when known and `requestId` (web).
+- Never log tokens, API keys, passwords, phone numbers, addresses or full comment text of real buyers.
+
+## 9. Testing strategy
+
+- Vitest (unit and integration):
+  - `packages/ai`: normalization, schema validation, fallback rules, post-validation, daily limit
+  - `packages/db`: price calculation (product, variant, promotion, delivery), lead matching, order status transitions
+  - `apps/worker`: job logic with Instagram and AI mocked, idempotency
+- Playwright (3 tests on seed data):
+  1. Comment analysis visible and reply approved
+  2. Public order page creates an order linked to a lead
+  3. Post creation with crop and caption choice (publish mocked)
+- CI (GitHub Actions): lint, typecheck and Vitest on every push to `dev` and on pull requests. Playwright on pull requests to `main`.
+- Instagram and AI are never called for real in CI.
+
+## 10. Local development and demo
+
+Local:
+
+```
+pnpm install
+cp .env.example .env
+docker compose up -d postgres
+pnpm db:migrate
+pnpm db:seed
+pnpm dev
+```
+
+Demo:
+
+1. `docker compose up -d` (web, worker, postgres).
+2. `cloudflared tunnel --url http://localhost:3000` and copy the URL.
+3. Set `APP_PUBLIC_URL` to that URL and restart web and worker.
+4. Update the redirect URI in the Meta app and the link in bio on the test profile.
+5. Run the scenario in `PRD.md` section 8.
+
+The laptop must stay on and awake during the demo.
+
+## 11. Security rules
+
+- Instagram tokens encrypted with AES-256-GCM. Key only in `.env`.
+- Passwords hashed with bcrypt.
+- No secrets in Git, logs, client bundles or error messages.
+- Every database query is scoped by `business_id` of the logged-in user (see `DB.md`). Role checks on the server for every owner-only action.
+- The public order page accepts only the listed fields, validates them with Zod and calculates prices on the server.
+- Rate limit the public order page per IP.
+- Uploaded images are re-encoded by sharp and stripped of metadata. Only JPEG, PNG and WebP are accepted as input.
+- When `FEATURE_WEBHOOKS` is on: verify `X-Hub-Signature-256` on every request.
+- No real buyer data on the Gemini free tier.
+
+## 12. Open questions
+
+- Exact `AI_DAILY_LIMIT_PER_BUSINESS` value after measuring real usage (500 until then).
+- Gemini and Groq model IDs, chosen after the first evaluation run.

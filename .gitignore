@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Build output
+.next/
+dist/
+build/
+out/
+*.tsbuildinfo
+coverage/
+
+# Tests
+playwright-report/
+test-results/
+
+# Uploaded images
+uploads/*
+!uploads/.gitkeep
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Editors and local AI tool settings
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.claude/settings.local.json
