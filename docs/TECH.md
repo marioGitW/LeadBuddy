@@ -47,7 +47,7 @@ leadbuddy/
     web/          Next.js app (dashboard, API, order page)
     worker/       pg-boss worker and job handlers
   packages/
-    ai/           client, prompts/, schemas/, normalize/, eval/
+    ai/           src/: client, runner, context, validation, prompts/, schemas/ (eval/ later)
     db/           prisma/schema.prisma, prisma/migrations/, seed, client, domain logic
   docs/           DECISIONS.md, PRD.md, TECH.md, DB.md
   uploads/        processed images (git-ignored)
@@ -101,6 +101,9 @@ Model IDs are always read from config, never hard-coded. `AUTO_REPLY_THRESHOLD` 
 - Before each call, check the daily limit for the business (`ai_calls` count today, Europe/Skopje day). Above the limit no call is made and the comment waits for a human with reason `ai_limit`.
 - Evaluation calls are not counted against a business limit.
 
+- A provider is used only when both its key and its model are set. With no provider configured, every call returns `ai_not_configured` and the worker uses its mock, so every comment waits for a human.
+- The fallback rules are in `packages/ai/src/runner.ts`. Prompts are in `src/prompts/`, schemas in `src/schemas/`, post-validation in `src/validate.ts`.
+
 ### 5.2 Comment analysis response
 
 Zod schema `CommentAnalysis`. This is the contract between the AI module, the worker and the dashboard. Changing it means updating this file, `DB.md`, the worker and the dashboard, and needs team agreement.
@@ -153,7 +156,8 @@ Other schemas in `packages/ai/schemas`:
 
 - Text is lowercased and transliterated so Cyrillic and Latin map to the same form (for example "ц" and "c", "ч" and "c", "ш" and "s").
 - The function is `normalizeText` in `packages/db/src/normalize.ts`, because the seed and every product write need it to fill `aliases_normalized` and `city_normalized`. `packages/ai` imports it from `@leadbuddy/db` and does not keep its own copy.
-- Products are matched by `pg_trgm` similarity against normalized aliases (see `DB.md`).
+- Products are matched by `pg_trgm` similarity against normalized aliases (see `DB.md`), word by word: each word of the comment (3 letters or more) is compared with each alias word, and the best 5 products go into the prompt. Queries are in `packages/db/src/queries/knowledge.ts`.
+- The prompt context has every final price already calculated (variant price, price with an active promotion), so the model never calculates and every number it may use is in the context.
 - City is matched against `delivery_zones` with the same normalization.
 
 ### 5.5 Logging to `ai_calls`
