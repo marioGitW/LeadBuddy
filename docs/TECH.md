@@ -23,9 +23,9 @@ Instagram API calls happen only in the worker, except the OAuth flow in `apps/we
 | Runtime | Node.js 24 LTS |
 | Package manager | pnpm with workspaces |
 | Language | TypeScript 6.0 (strict). Stay on 6.0 until typescript-eslint supports 7 |
-| Web | Next.js 16 (App Router), React, Tailwind CSS, shadcn/ui |
+| Web | Next.js 16 (App Router, Turbopack), React 19, Tailwind CSS 4, shadcn/ui (Radix). Route protection is in `apps/web/src/proxy.ts` (Next.js 16 name for middleware). Next.js agent files are turned off in `next.config.ts`, so the root `AGENTS.md` stays the only rule file |
 | API | Next.js route handlers, Zod |
-| Auth | Auth.js with credentials (bcrypt, through the pure JS `bcryptjs` package, so no native build is needed on Windows) |
+| Auth | Auth.js v5 (`next-auth` 5 beta) with credentials and JWT sessions. Passwords use bcrypt through the pure JS `bcryptjs` package, so no native build is needed on Windows. The session carries user ID, `businessId` and role |
 | Jobs | pg-boss |
 | Database | PostgreSQL 17, Prisma 7 (`prisma-client` generator with the `@prisma/adapter-pg` driver adapter), `pg_trgm`. Config in `packages/db/prisma.config.ts`, which reads the root `.env`. Seed runs with `tsx` |
 | AI | OpenAI SDK with Gemini and Groq OpenAI-compatible base URLs |
@@ -36,6 +36,8 @@ Instagram API calls happen only in the worker, except the OAuth flow in `apps/we
 | Environment | Docker Compose, Cloudflare Tunnel (`cloudflared`) |
 
 Major versions of other libraries are pinned in `pnpm-lock.yaml`. Upgrading a major version needs team agreement.
+
+Workspace packages are used as TypeScript source, without a build step. Relative imports inside them end in `.ts` (`allowImportingTsExtensions`), which works the same in Next.js (Turbopack), `tsx` and Node.js.
 
 ## 3. Repository structure
 

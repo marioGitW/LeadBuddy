@@ -13,7 +13,9 @@ Where the work stands. Update this file in the same commit as the work: move a t
 | 2026-12-15 | `PROGRESS.md` added and linked in `AGENTS.md` |
 | 2026-12-15 | Root tooling: TypeScript 6.0 strict, ESLint, Prettier, Vitest and the `lint`, `typecheck`, `test` scripts |
 | 2026-12-15 | GitHub Actions CI runs format check, lint, typecheck and Vitest on pushes to `dev` and on pull requests |
-| 2026-12-15 | `packages/db`: Prisma 7 schema from `DB.md` (21 tables), `init` migration with `pg_trgm`, trigram index and check constraints, `normalizeText`, idempotent demo seed, `pnpm db:migrate` and `pnpm db:seed`. CI applies the migration and runs the seed twice. Waiting for review |
+| 2026-12-15 | `packages/db`: Prisma 7 schema from `DB.md` (21 tables), `init` migration with `pg_trgm`, trigram index and check constraints, `normalizeText`, idempotent demo seed, `pnpm db:migrate` and `pnpm db:seed`. CI applies the migration and runs the seed twice |
+
+| 2026-12-15 | `apps/web`: Next.js 16 with Tailwind 4, shadcn/ui and Auth.js login for the seeded owner. Protected dashboard home with business name and counts, scoped by the session `businessId`. CI also builds the app. Waiting for review |
 
 ## In progress
 
@@ -23,7 +25,6 @@ Where the work stands. Update this file in the same commit as the work: move a t
 
 ## Next
 
-1. `apps/web`: Next.js 16 with Tailwind, shadcn/ui and Auth.js login for the seeded owner
-2. `apps/worker`: pg-boss worker with the jobs in `TECH.md` section 7, Instagram and AI mocked
-3. `packages/ai`: Gemini and Groq client with fallback, Zod schemas, prompts, context building with `normalizeText` from `@leadbuddy/db`
-4. Playwright tests (`TECH.md` section 9) and running them on pull requests to `main`
+1. `apps/worker`: pg-boss worker with the jobs in `TECH.md` section 7, Instagram and AI mocked
+2. `packages/ai`: Gemini and Groq client with fallback, Zod schemas, prompts, context building with `normalizeText` from `@leadbuddy/db`
+3. Playwright tests (`TECH.md` section 9) and running them on pull requests to `main`
