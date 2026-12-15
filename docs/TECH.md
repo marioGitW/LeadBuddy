@@ -259,16 +259,21 @@ Local:
 
 ```
 pnpm install
-cp .env.example .env
+pnpm setup:env
 docker compose up -d postgres
 pnpm db:migrate
 pnpm db:seed
 pnpm dev
+pnpm dev:worker
 ```
+
+`pnpm setup:env` copies `.env.example` to `.env` and fills `AUTH_SECRET`, `TOKEN_ENCRYPTION_KEY` and `SEED_OWNER_PASSWORD` with random values.
+
+Docker: one `Dockerfile` with the targets `web`, `worker` and `app`. In `docker-compose.yml`, the `migrate` service runs `prisma migrate deploy` and exits, and web and worker start after it succeeds. Inside Docker, `DATABASE_URL` points to the `postgres` service. The seed runs with `docker compose run --rm migrate pnpm db:seed`.
 
 Demo:
 
-1. `docker compose up -d` (web, worker, postgres).
+1. `docker compose up -d --build` (postgres, migrate, web, worker).
 2. `cloudflared tunnel --url http://localhost:3000` and copy the URL.
 3. Set `APP_PUBLIC_URL` to that URL and restart web and worker.
 4. Update the redirect URI in the Meta app and the link in bio on the test profile.

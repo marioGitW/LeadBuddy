@@ -1,6 +1,6 @@
 # LeadBuddy - Progress
 
-Where the work stands. Update this file in the same commit as the work: move a task to Done with the date, and keep Next in order. Dates are Europe/Skopje.
+Where the work stands. New to the project: start with the setup in `README.md`. Update this file in the same commit as the work: move a task to Done with the date, and keep Next in order. Dates are Europe/Skopje.
 
 ## Done
 
@@ -17,7 +17,8 @@ Where the work stands. Update this file in the same commit as the work: move a t
 
 | 2026-12-15 | `apps/web`: Next.js 16 with Tailwind 4, shadcn/ui and Auth.js login for the seeded owner. Protected dashboard home with business name and counts, scoped by the session `businessId`. CI also builds the app |
 | 2026-12-15 | `apps/worker`: pg-boss worker with pino logs and all 9 jobs from `TECH.md` section 7, cron in Europe/Skopje. Instagram and AI are mocked behind interfaces. Automation levels, token encryption, tester-only private replies and idempotency covered by 27 tests, most against Postgres |
-| 2026-12-15 | `packages/ai`: Gemini then Groq through the OpenAI SDK, fallback and retry rules, daily limit, `ai_calls` logging, versioned prompts for the 3 tasks, Zod schemas, knowledge base context with word-by-word `pg_trgm` matching, post-validation in code. The worker uses it when keys are set. Waiting for review and API keys |
+| 2026-12-15 | `packages/ai`: Gemini then Groq through the OpenAI SDK, fallback and retry rules, daily limit, `ai_calls` logging, versioned prompts for the 3 tasks, Zod schemas, knowledge base context with word-by-word `pg_trgm` matching, post-validation in code. The worker uses it when keys are set |
+| 2026-12-15 | Docker: `Dockerfile` for web and worker, `migrate` service, `docker compose up -d --build` runs the whole stack. `pnpm setup:env` creates `.env`. README has the setup steps for teammates. Waiting for review |
 
 ## In progress
 
@@ -27,7 +28,19 @@ Where the work stands. Update this file in the same commit as the work: move a t
 
 ## Next
 
-1. Real Instagram client in the worker (replaces the mock)
-2. Dockerfiles for web and worker, so `docker compose up -d` runs the whole demo (`TECH.md` section 10)
-3. Playwright tests (`TECH.md` section 9) and running them on pull requests to `main`
-4. Evaluation script and the labeled comment set (D12), then choose `GEMINI_MODEL` and `GROQ_MODEL` from the results
+Setup is finished. Before the features, someone adds the AI keys to their `.env` (see `README.md`).
+
+Features, in the MVP order from `PRD.md` section 6:
+
+1. Setup and knowledge base: business settings, products with variants and aliases, delivery zones, promotions, FAQ and never_auto rules, users and roles
+2. Comments inbox: analysis, suggested replies, approve, edit, hide, ignore, automation levels
+3. Leads, public order page with server-side prices, orders and status changes
+4. Posts: photo upload with crop, three caption suggestions, scheduled publishing
+5. DM flow for testers: order from the extracted message (`extract-order`)
+6. Evaluation benchmark (D12): labeled comment set and evaluation script, then choose `GEMINI_MODEL` and `GROQ_MODEL`
+7. Analytics per post (cut first if time is short)
+
+Integration work:
+
+- Real Instagram client in the worker (replaces the mock) and the Instagram connection (OAuth) in the web app
+- Playwright tests (`TECH.md` section 9) and running them on pull requests to `main`
