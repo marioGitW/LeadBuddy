@@ -1,0 +1,8 @@
+{
+  "name": "leadbuddy",
+  "private": true,
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "packageManager": "pnpm@12.29.0"
+}
