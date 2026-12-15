@@ -1,0 +1,675 @@
+// Source of truth for this file is docs/DB.md. Change DB.md first.
+// Check constraints are added by hand in the migration SQL (Prisma has no syntax for them).
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+  previewFeatures     = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  extensions = [pg_trgm]
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  owner
+  employee
+
+  @@map("user_role")
+}
+
+enum Tone {
+  formal
+  informal
+
+  @@map("tone")
+}
+
+enum IgAccountStatus {
+  active
+  needs_reconnect
+
+  @@map("ig_account_status")
+}
+
+enum VariantAttribute {
+  color
+  size
+
+  @@map("variant_attribute")
+}
+
+enum KbRuleType {
+  faq
+  never_auto
+
+  @@map("kb_rule_type")
+}
+
+enum PostStatus {
+  draft
+  scheduled
+  publishing
+  published
+  failed
+
+  @@map("post_status")
+}
+
+enum CommentStatus {
+  new
+  analyzed
+  waiting_human
+  replied
+  hidden
+  ignored
+
+  @@map("comment_status")
+}
+
+enum Intent {
+  price
+  availability
+  delivery
+  order
+  praise
+  complaint
+  spam
+  other
+
+  @@map("intent")
+}
+
+enum Script {
+  cyrillic
+  latin
+
+  @@map("script")
+}
+
+enum ReplyKind {
+  public_reply
+  hide
+
+  @@map("reply_kind")
+}
+
+enum ReplyMode {
+  manual
+  auto
+
+  @@map("reply_mode")
+}
+
+enum SendStatus {
+  pending
+  sent
+  failed
+
+  @@map("send_status")
+}
+
+enum AiTask {
+  comment_analysis
+  captions
+  order_extraction
+
+  @@map("ai_task")
+}
+
+enum AiProvider {
+  gemini
+  groq
+
+  @@map("ai_provider")
+}
+
+enum AiCallStatus {
+  ok
+  invalid_json
+  schema_error
+  timeout
+  rate_limited
+  error
+  skipped_limit
+
+  @@map("ai_call_status")
+}
+
+enum LeadStatus {
+  new
+  contacted
+  ordered
+  lost
+
+  @@map("lead_status")
+}
+
+enum DmDirection {
+  inbound
+  outbound
+
+  @@map("dm_direction")
+}
+
+enum OrderSource {
+  dm
+  order_page
+
+  @@map("order_source")
+}
+
+enum OrderStatus {
+  new
+  confirmed
+  shipped
+  paid
+  cancelled
+
+  @@map("order_status")
+}
+
+enum EvalSource {
+  pilot
+  team
+
+  @@map("eval_source")
+}
+
+// ---------------------------------------------------------------------------
+// Business and knowledge base
+// ---------------------------------------------------------------------------
+
+model Business {
+  id                    String   @id @default(uuid(7)) @db.Uuid
+  name                  String
+  slug                  String   @unique
+  tone                  Tone     @default(formal)
+  automationLevel       Int      @default(1) @map("automation_level") @db.SmallInt
+  privateRepliesEnabled Boolean  @default(false) @map("private_replies_enabled")
+  testAccounts          String[] @default([]) @map("test_accounts")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  users            User[]
+  instagramAccount InstagramAccount?
+  products         Product[]
+  productVariants  ProductVariant[]
+  deliveryZones    DeliveryZone[]
+  promotions       Promotion[]
+  kbRules          KbRule[]
+  mediaFiles       MediaFile[]
+  posts            Post[]
+  postMedia        PostMedia[]
+  comments         Comment[]
+  commentAnalyses  CommentAnalysis[]
+  replies          Reply[]
+  aiCalls          AiCall[]
+  leads            Lead[]
+  dmMessages       DmMessage[]
+  orders           Order[]
+  orderItems       OrderItem[]
+
+  @@map("businesses")
+}
+
+model User {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  businessId   String   @map("business_id") @db.Uuid
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String
+  role         UserRole @default(employee)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  replies  Reply[]
+
+  @@index([businessId])
+  @@map("users")
+}
+
+model InstagramAccount {
+  id               String          @id @default(uuid(7)) @db.Uuid
+  businessId       String          @unique @map("business_id") @db.Uuid
+  igUserId         String          @unique @map("ig_user_id")
+  username         String
+  accessTokenEnc   String          @map("access_token_enc")
+  tokenExpiresAt   DateTime        @map("token_expires_at") @db.Timestamptz(6)
+  tokenRefreshedAt DateTime        @map("token_refreshed_at") @db.Timestamptz(6)
+  status           IgAccountStatus @default(active)
+  lastPolledAt     DateTime?       @map("last_polled_at") @db.Timestamptz(6)
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("instagram_accounts")
+}
+
+model Product {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  businessId        String    @map("business_id") @db.Uuid
+  name              String
+  description       String?
+  price             Int
+  stock             Int       @default(0)
+  aliases           String[]  @default([])
+  aliasesNormalized String    @default("") @map("aliases_normalized")
+  archivedAt        DateTime? @map("archived_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business        Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  variants        ProductVariant[]
+  promotions      Promotion[]
+  posts           Post[]
+  commentAnalyses CommentAnalysis[]
+  orderItems      OrderItem[]
+
+  @@index([businessId, archivedAt])
+  @@index([aliasesNormalized(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@map("products")
+}
+
+model ProductVariant {
+  id         String           @id @default(uuid(7)) @db.Uuid
+  businessId String           @map("business_id") @db.Uuid
+  productId  String           @map("product_id") @db.Uuid
+  attribute  VariantAttribute
+  value      String
+  aliases    String[]         @default([])
+  priceDelta Int              @default(0) @map("price_delta")
+  stock      Int?
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business   Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+
+  @@unique([productId, attribute, value])
+  @@index([businessId])
+  @@map("product_variants")
+}
+
+model DeliveryZone {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  businessId     String   @map("business_id") @db.Uuid
+  city           String
+  cityNormalized String   @map("city_normalized")
+  price          Int
+  deliveryTime   String   @map("delivery_time")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  orders   Order[]
+
+  @@unique([businessId, cityNormalized])
+  @@map("delivery_zones")
+}
+
+model Promotion {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  businessId      String   @map("business_id") @db.Uuid
+  productId       String?  @map("product_id") @db.Uuid
+  title           String
+  discountPercent Int?     @map("discount_percent") @db.SmallInt
+  discountAmount  Int?     @map("discount_amount")
+  startsAt        DateTime @map("starts_at") @db.Timestamptz(6)
+  endsAt          DateTime @map("ends_at") @db.Timestamptz(6)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  product  Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@map("promotions")
+}
+
+model KbRule {
+  id         String     @id @default(uuid(7)) @db.Uuid
+  businessId String     @map("business_id") @db.Uuid
+  type       KbRuleType
+  topic      String
+  answer     String?
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@map("kb_rules")
+}
+
+// ---------------------------------------------------------------------------
+// Posts
+// ---------------------------------------------------------------------------
+
+model MediaFile {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  businessId String   @map("business_id") @db.Uuid
+  path       String
+  width      Int
+  height     Int
+  bytes      Int
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business  Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  postMedia PostMedia[]
+
+  @@index([businessId])
+  @@map("media_files")
+}
+
+model Post {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  businessId  String     @map("business_id") @db.Uuid
+  productId   String?    @map("product_id") @db.Uuid
+  caption     String
+  status      PostStatus @default(draft)
+  scheduledAt DateTime?  @map("scheduled_at") @db.Timestamptz(6)
+  publishedAt DateTime?  @map("published_at") @db.Timestamptz(6)
+  igMediaId   String?    @unique @map("ig_media_id")
+  permalink   String?
+  error       String?
+  archivedAt  DateTime?  @map("archived_at") @db.Timestamptz(6)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  product  Product?    @relation(fields: [productId], references: [id], onDelete: SetNull)
+  media    PostMedia[]
+  comments Comment[]
+  leads    Lead[]
+  orders   Order[]
+
+  @@index([businessId, status, scheduledAt])
+  @@index([businessId, publishedAt])
+  @@map("posts")
+}
+
+model PostMedia {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  postId      String   @map("post_id") @db.Uuid
+  mediaFileId String   @map("media_file_id") @db.Uuid
+  position    Int      @db.SmallInt
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business  Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  mediaFile MediaFile @relation(fields: [mediaFileId], references: [id], onDelete: Restrict)
+
+  @@unique([postId, position])
+  @@index([businessId])
+  @@map("post_media")
+}
+
+// ---------------------------------------------------------------------------
+// Comments and AI
+// ---------------------------------------------------------------------------
+
+model Comment {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  businessId  String        @map("business_id") @db.Uuid
+  postId      String        @map("post_id") @db.Uuid
+  igCommentId String        @unique @map("ig_comment_id")
+  igUserId    String        @map("ig_user_id")
+  username    String?
+  text        String
+  igCreatedAt DateTime      @map("ig_created_at") @db.Timestamptz(6)
+  status      CommentStatus @default(new)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  post     Post             @relation(fields: [postId], references: [id], onDelete: Cascade)
+  analysis CommentAnalysis?
+  replies  Reply[]
+  aiCalls  AiCall[]
+  leads    Lead[]
+
+  @@index([businessId, status, igCreatedAt])
+  @@index([postId])
+  @@map("comments")
+}
+
+model CommentAnalysis {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  businessId     String   @map("business_id") @db.Uuid
+  commentId      String   @unique @map("comment_id") @db.Uuid
+  intent         Intent?
+  script         Script?
+  productId      String?  @map("product_id") @db.Uuid
+  variant        String?
+  city           String?
+  confidence     Decimal? @db.Decimal(3, 2)
+  needsHuman     Boolean  @map("needs_human")
+  reason         String?
+  suggestedReply String?  @map("suggested_reply")
+  promptVersion  String?  @map("prompt_version")
+  aiCallId       String?  @map("ai_call_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  comment  Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  product  Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  aiCall   AiCall?  @relation(fields: [aiCallId], references: [id], onDelete: SetNull)
+
+  @@index([businessId])
+  @@map("comment_analyses")
+}
+
+model Reply {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  businessId   String     @map("business_id") @db.Uuid
+  commentId    String     @map("comment_id") @db.Uuid
+  kind         ReplyKind
+  mode         ReplyMode
+  text         String?
+  sentByUserId String?    @map("sent_by_user_id") @db.Uuid
+  status       SendStatus @default(pending)
+  igReplyId    String?    @unique @map("ig_reply_id")
+  error        String?
+  sentAt       DateTime?  @map("sent_at") @db.Timestamptz(6)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  comment  Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  sentBy   User?    @relation(fields: [sentByUserId], references: [id], onDelete: SetNull)
+
+  @@index([businessId])
+  @@map("replies")
+}
+
+model AiCall {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  businessId    String?      @map("business_id") @db.Uuid
+  task          AiTask
+  provider      AiProvider?
+  model         String?
+  promptVersion String       @map("prompt_version")
+  inputTokens   Int?         @map("input_tokens")
+  outputTokens  Int?         @map("output_tokens")
+  latencyMs     Int?         @map("latency_ms")
+  status        AiCallStatus
+  fallbackUsed  Boolean      @default(false) @map("fallback_used")
+  commentId     String?      @map("comment_id") @db.Uuid
+  dmMessageId   String?      @map("dm_message_id") @db.Uuid
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business        Business?         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  comment         Comment?          @relation(fields: [commentId], references: [id], onDelete: SetNull)
+  dmMessage       DmMessage?        @relation(fields: [dmMessageId], references: [id], onDelete: SetNull)
+  commentAnalyses CommentAnalysis[]
+
+  @@index([businessId, createdAt])
+  @@map("ai_calls")
+}
+
+// ---------------------------------------------------------------------------
+// Sales
+// ---------------------------------------------------------------------------
+
+model Lead {
+  id                 String     @id @default(uuid(7)) @db.Uuid
+  businessId         String     @map("business_id") @db.Uuid
+  igScopedUserId     String?    @map("ig_scoped_user_id")
+  username           String?
+  firstCommentId     String?    @map("first_comment_id") @db.Uuid
+  firstPostId        String?    @map("first_post_id") @db.Uuid
+  status             LeadStatus @default(new)
+  privateReplySentAt DateTime?  @map("private_reply_sent_at") @db.Timestamptz(6)
+  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business     Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  firstComment Comment?    @relation(fields: [firstCommentId], references: [id], onDelete: SetNull)
+  firstPost    Post?       @relation(fields: [firstPostId], references: [id], onDelete: SetNull)
+  dmMessages   DmMessage[]
+  orders       Order[]
+
+  @@unique([businessId, igScopedUserId])
+  @@index([businessId, username])
+  @@map("leads")
+}
+
+model DmMessage {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  businessId  String      @map("business_id") @db.Uuid
+  leadId      String      @map("lead_id") @db.Uuid
+  igMessageId String?     @unique @map("ig_message_id")
+  direction   DmDirection
+  text        String
+  status      SendStatus  @default(sent)
+  sentAt      DateTime?   @map("sent_at") @db.Timestamptz(6)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  lead     Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  aiCalls  AiCall[]
+
+  @@index([businessId])
+  @@map("dm_messages")
+}
+
+model Order {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  businessId     String      @map("business_id") @db.Uuid
+  leadId         String?     @map("lead_id") @db.Uuid
+  postId         String?     @map("post_id") @db.Uuid
+  source         OrderSource
+  status         OrderStatus @default(new)
+  customerName   String?     @map("customer_name")
+  phone          String?
+  city           String
+  address        String?
+  deliveryDay    String?     @map("delivery_day")
+  igUsername     String?     @map("ig_username")
+  deliveryZoneId String?     @map("delivery_zone_id") @db.Uuid
+  subtotal       Int
+  discount       Int         @default(0)
+  deliveryPrice  Int         @map("delivery_price")
+  total          Int
+  confirmedAt    DateTime?   @map("confirmed_at") @db.Timestamptz(6)
+  shippedAt      DateTime?   @map("shipped_at") @db.Timestamptz(6)
+  paidAt         DateTime?   @map("paid_at") @db.Timestamptz(6)
+  cancelledAt    DateTime?   @map("cancelled_at") @db.Timestamptz(6)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business     Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  lead         Lead?         @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  post         Post?         @relation(fields: [postId], references: [id], onDelete: SetNull)
+  deliveryZone DeliveryZone? @relation(fields: [deliveryZoneId], references: [id], onDelete: SetNull)
+  items        OrderItem[]
+
+  @@index([businessId, status, createdAt])
+  @@index([businessId, postId])
+  @@map("orders")
+}
+
+model OrderItem {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  businessId   String   @map("business_id") @db.Uuid
+  orderId      String   @map("order_id") @db.Uuid
+  productId    String?  @map("product_id") @db.Uuid
+  variantId    String?  @map("variant_id") @db.Uuid
+  productName  String   @map("product_name")
+  variantValue String?  @map("variant_value")
+  quantity     Int
+  unitPrice    Int      @map("unit_price")
+  lineTotal    Int      @map("line_total")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  order    Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product  Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variant  ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([businessId])
+  @@map("order_items")
+}
+
+// ---------------------------------------------------------------------------
+// Evaluation (not tenant data, no business_id)
+// ---------------------------------------------------------------------------
+
+model EvalSample {
+  id              String     @id @default(uuid(7)) @db.Uuid
+  text            String
+  script          Script
+  source          EvalSource
+  labelIntent     Intent     @map("label_intent")
+  labelProduct    String?    @map("label_product")
+  labelCity       String?    @map("label_city")
+  labelNeedsHuman Boolean    @map("label_needs_human")
+  notes           String?
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  results EvalResult[]
+
+  @@map("eval_samples")
+}
+
+model EvalResult {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  runId            String   @map("run_id") @db.Uuid
+  sampleId         String   @map("sample_id") @db.Uuid
+  provider         String
+  model            String
+  promptVersion    String   @map("prompt_version")
+  predictedIntent  Intent?  @map("predicted_intent")
+  predictedProduct String?  @map("predicted_product")
+  predictedCity    String?  @map("predicted_city")
+  confidence       Decimal? @db.Decimal(3, 2)
+  needsHuman       Boolean? @map("needs_human")
+  latencyMs        Int?     @map("latency_ms")
+  costUsd          Decimal? @map("cost_usd") @db.Decimal(10, 6)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sample EvalSample @relation(fields: [sampleId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, sampleId, provider, model])
+  @@map("eval_results")
+}
