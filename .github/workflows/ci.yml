@@ -50,6 +50,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm build
 
       # Migrations must apply to an empty database, and the seed must be idempotent.
       - run: pnpm db:deploy
