@@ -9,5 +9,15 @@ export {
   matchDeliveryZones,
   matchProducts,
 } from "./queries/knowledge.ts";
-export { findUserForLogin } from "./queries/users.ts";
+export {
+  createProduct,
+  getProduct,
+  listProducts,
+  type ProductDetails,
+  type ProductInput,
+  type ProductVariantInput,
+  setProductArchived,
+  updateProduct,
+} from "./queries/products.ts";
+export { findSessionUser, findUserForLogin } from "./queries/users.ts";
 export { BUSINESS_ID as DEMO_BUSINESS_ID, seedId } from "./seed-data.ts";
