@@ -1,0 +1,35 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+
+const LINKS = [
+  { href: "/dashboard", label: "Почетна" },
+  { href: "/dashboard/products", label: "Производи" },
+] as const;
+
+export function DashboardNav() {
+  const pathname = usePathname();
+
+  return (
+    <nav aria-label="Главно мени" className="flex flex-wrap gap-1 text-sm">
+      {LINKS.map(({ href, label }) => {
+        const active = href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "rounded-md px-3 py-1.5 hover:bg-accent",
+              active ? "bg-accent font-medium" : "text-muted-foreground",
+            )}
+          >
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
