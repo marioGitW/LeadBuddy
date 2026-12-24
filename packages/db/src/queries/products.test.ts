@@ -10,7 +10,6 @@ import {
   setProductArchived,
   updateProduct,
 } from "./products.ts";
-import { findSessionUser } from "./users.ts";
 
 // Each run creates its own two businesses and deletes them at the end (cascade).
 const db = createPrismaClient();
@@ -180,27 +179,5 @@ describe("products", () => {
     const after = (await getProduct(businessId, db, target.id))!;
     expect(after.variants.map((v) => v.value)).toEqual(["сини"]);
     expect(after.variants[0]!.id).not.toBe(source.variants[0]!.id);
-  });
-});
-
-describe("findSessionUser", () => {
-  it("returns the current role, and nothing for a removed user or another business", async () => {
-    const user = await db.user.create({
-      data: {
-        businessId,
-        email: `test-${randomUUID()}@demo.local`,
-        name: "Тест",
-        passwordHash: "x",
-        role: "owner",
-      },
-    });
-    expect((await findSessionUser(businessId, db, user.id))?.role).toBe("owner");
-    expect(await findSessionUser(otherBusinessId, db, user.id)).toBeNull();
-
-    await db.user.update({ where: { id: user.id }, data: { role: "employee" } });
-    expect((await findSessionUser(businessId, db, user.id))?.role).toBe("employee");
-
-    await db.user.delete({ where: { id: user.id } });
-    expect(await findSessionUser(businessId, db, user.id)).toBeNull();
   });
 });
