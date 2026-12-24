@@ -45,12 +45,20 @@ describe("seed data", () => {
       ...data.kbRules,
       ...data.posts,
       ...data.comments,
+      data.instagramAccount,
       ...data.commentAnalyses,
+      ...data.replies,
       ...data.leads,
       ...data.orders,
       ...data.orderItems,
     ];
     expect(tenantRows.every((row) => row.businessId === BUSINESS_ID)).toBe(true);
+  });
+
+  it("has a sent reply for exactly the comments that are replied to or hidden", () => {
+    const done = data.comments.filter((c) => c.status === "replied" || c.status === "hidden");
+    expect(data.replies.map((r) => r.commentId)).toEqual(done.map((c) => c.id));
+    expect(data.replies.every((r) => (r.kind === "hide") === (r.text === null))).toBe(true);
   });
 
   it("uses unique IDs", () => {

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import bcrypt from "bcryptjs";
 import { createPrismaClient } from "../src/client.ts";
 import { buildSeedData } from "../src/seed-data.ts";
+import { encryptToken } from "../src/token-crypto.ts";
 
 const rootEnv = fileURLToPath(new URL("../../../.env", import.meta.url));
 if (existsSync(rootEnv)) {
@@ -17,6 +18,8 @@ if (!password) {
   throw new Error("SEED_OWNER_PASSWORD is not set. Add it to .env");
 }
 
+const tokenKey = process.env.TOKEN_ENCRYPTION_KEY;
+
 const prisma = createPrismaClient();
 
 async function main() {
@@ -27,6 +30,22 @@ async function main() {
     async (tx) => {
       const b = data.business;
       await tx.business.upsert({ where: { id: b.id }, create: b, update: b });
+
+      // The demo account, so replies work with the mocked Instagram. An account that someone
+      // connected to the demo business stays as it is.
+      const account = await tx.instagramAccount.findUnique({ where: { businessId: b.id } });
+      const isDemoAccount = !account || account.igUserId === data.instagramAccount.igUserId;
+      if (tokenKey && isDemoAccount) {
+        const row = {
+          ...data.instagramAccount,
+          accessTokenEnc: encryptToken("demo-token", tokenKey),
+        };
+        await tx.instagramAccount.upsert({
+          where: { businessId: b.id },
+          create: row,
+          update: row,
+        });
+      }
 
       // Someone may have deleted a demo row in the dashboard and added the same one by hand.
       // It has another ID, so it is removed first. All other rows added by hand stay.
@@ -78,6 +97,17 @@ async function main() {
       for (const a of data.commentAnalyses) {
         await tx.commentAnalysis.upsert({ where: { id: a.id }, create: a, update: a });
       }
+      // Demo comments start again, without the replies someone sent while trying the inbox.
+      await tx.reply.deleteMany({
+        where: {
+          businessId: b.id,
+          commentId: { in: data.comments.map((c) => c.id) },
+          id: { notIn: data.replies.map((r) => r.id) },
+        },
+      });
+      for (const r of data.replies) {
+        await tx.reply.upsert({ where: { id: r.id }, create: r, update: r });
+      }
       for (const l of data.leads) {
         await tx.lead.upsert({ where: { id: l.id }, create: l, update: l });
       }
@@ -97,6 +127,9 @@ async function main() {
   );
 }
 
+if (!tokenKey) {
+  console.log("TOKEN_ENCRYPTION_KEY is not set, so no demo Instagram account is added");
+}
 try {
   await main();
 } finally {

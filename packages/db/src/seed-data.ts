@@ -28,6 +28,8 @@ const TABLE_CODES = {
   lead: "000b",
   order: "000c",
   orderItem: "000d",
+  instagramAccount: "000e",
+  reply: "000f",
 } as const;
 
 /** Fixed UUID in v7 layout: one prefix per table, the row number at the end. */
@@ -53,6 +55,17 @@ export function buildSeedData(now: Date) {
     automationLevel: 1,
     privateRepliesEnabled: true,
     testAccounts: [DEMO_TESTER],
+  };
+
+  // Not a real account. The seed adds the encrypted token.
+  const instagramAccount = {
+    id: seedId("instagramAccount", 1),
+    businessId,
+    igUserId: "demo_ig_business",
+    username: "cvekarnica_demo",
+    status: "active" as const,
+    tokenRefreshedAt: now,
+    tokenExpiresAt: new Date(now.getTime() + 60 * DAY),
   };
 
   const users = [
@@ -623,6 +636,26 @@ export function buildSeedData(now: Date) {
     aiCallId: null,
   }));
 
+  const replies = commentSeeds.flatMap((c, i) =>
+    c.status === "replied" || c.status === "hidden"
+      ? [
+          {
+            id: seedId("reply", i + 1),
+            businessId,
+            commentId: seedId("comment", i + 1),
+            kind: c.status === "hidden" ? ("hide" as const) : ("public_reply" as const),
+            mode: "manual" as const,
+            text: c.status === "hidden" ? null : c.reply,
+            sentByUserId: seedId("user", 2),
+            status: "sent" as const,
+            igReplyId: c.status === "hidden" ? null : `demo_reply_${i + 1}`,
+            error: null,
+            sentAt: new Date(comments[i]!.igCreatedAt.getTime() + HOUR),
+          },
+        ]
+      : [],
+  );
+
   const leadSeeds: { comment: number; status: LeadStatus; privateReply: boolean }[] = [
     { comment: 1, status: "ordered", privateReply: true },
     { comment: 2, status: "contacted", privateReply: false },
@@ -809,6 +842,7 @@ export function buildSeedData(now: Date) {
 
   return {
     business,
+    instagramAccount,
     users,
     products,
     variants,
@@ -818,6 +852,7 @@ export function buildSeedData(now: Date) {
     posts,
     comments,
     commentAnalyses,
+    replies,
     leads,
     orders,
     orderItems,
