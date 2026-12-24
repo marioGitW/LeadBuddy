@@ -42,6 +42,11 @@ export {
   savePromotion,
   type SavePromotionResult,
 } from "./queries/promotions.ts";
+export {
+  type BusinessSettings,
+  getBusinessSettings,
+  updateBusinessSettings,
+} from "./queries/settings.ts";
 export { findSessionUser, findUserForLogin } from "./queries/users.ts";
 export { BUSINESS_ID as DEMO_BUSINESS_ID, seedId } from "./seed-data.ts";
 export { skopjeDay, skopjeDayStart, startOfSkopjeDay } from "./skopje-day.ts";
