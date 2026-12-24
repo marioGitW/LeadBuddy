@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { listProducts, type ProductDetails } from "@leadbuddy/db";
+import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,21 +41,20 @@ export default async function ProductsPage({ searchParams }: PageProps<"/dashboa
 
   return (
     <div className="grid gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Производи</h1>
-          <p className="text-sm text-muted-foreground">
-            {canEdit
-              ? "Од овие податоци се подготвуваат одговорите на коментарите."
-              : "Само сопственикот може да ги менува производите."}
-          </p>
-        </div>
+      <PageHeader
+        title="Производи"
+        description={
+          canEdit
+            ? "Од овие податоци се подготвуваат одговорите на коментарите."
+            : "Само сопственикот може да ги менува производите."
+        }
+      >
         {canEdit ? (
           <Button asChild>
             <Link href="/dashboard/products/new">Додај производ</Link>
           </Button>
         ) : null}
-      </div>
+      </PageHeader>
 
       <div className="flex gap-4 border-b text-sm">
         {tabs.map((tab) => (

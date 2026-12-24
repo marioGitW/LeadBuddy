@@ -7,6 +7,9 @@ import { cn } from "@/lib/utils";
 const LINKS = [
   { href: "/dashboard", label: "Почетна" },
   { href: "/dashboard/products", label: "Производи" },
+  { href: "/dashboard/delivery", label: "Достава" },
+  { href: "/dashboard/promotions", label: "Промоции" },
+  { href: "/dashboard/rules", label: "Прашања и теми" },
 ] as const;
 
 export function DashboardNav() {

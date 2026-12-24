@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { ProductDetails } from "@leadbuddy/db";
+import { Field, toNumber } from "@/components/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import type { ApiError } from "@/lib/api";
@@ -24,46 +24,6 @@ type VariantRow = {
 };
 
 const splitAliases = (text: string) => text.split(",");
-/** Null for an empty field: the server says what is wrong when a number is required. */
-const toNumber = (text: string) => (text.trim() === "" ? null : Number(text));
-
-function Field({
-  id,
-  label,
-  hint,
-  error,
-  children,
-}: {
-  id: string;
-  label: string;
-  hint?: string;
-  error?: string;
-  children: (props: {
-    id: string;
-    "aria-invalid": boolean;
-    "aria-describedby": string | undefined;
-  }) => React.ReactNode;
-}) {
-  const note = error ?? hint;
-  return (
-    <div className="grid content-start gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      {children({
-        id,
-        "aria-invalid": Boolean(error),
-        "aria-describedby": note ? `${id}-note` : undefined,
-      })}
-      {note ? (
-        <p
-          id={`${id}-note`}
-          className={error ? "text-sm text-destructive" : "text-sm text-muted-foreground"}
-        >
-          {note}
-        </p>
-      ) : null}
-    </div>
-  );
-}
 
 export function ProductForm({ product }: { product?: ProductDetails }) {
   const router = useRouter();
