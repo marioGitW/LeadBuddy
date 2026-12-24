@@ -187,6 +187,7 @@ export function buildSeedData(now: Date) {
     stock: p.stock,
     aliases: p.aliases,
     aliasesNormalized: buildAliasesNormalized(p.name, p.aliases),
+    archivedAt: null,
   }));
 
   let variantNumber = 0;

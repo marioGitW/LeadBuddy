@@ -35,13 +35,33 @@ async function main() {
       for (const p of data.products) {
         await tx.product.upsert({ where: { id: p.id }, create: p, update: p });
       }
+      // Someone may have deleted a demo row in the dashboard and added the same one by hand.
+      // It has another ID, so it is removed first. All other rows added by hand stay.
       for (const v of data.variants) {
+        const { businessId, productId, attribute, value } = v;
+        await tx.productVariant.deleteMany({
+          where: { businessId, productId, attribute, value, id: { not: v.id } },
+        });
         await tx.productVariant.upsert({ where: { id: v.id }, create: v, update: v });
       }
       for (const z of data.deliveryZones) {
+        const { businessId, cityNormalized } = z;
+        await tx.deliveryZone.deleteMany({
+          where: { businessId, cityNormalized, id: { not: z.id } },
+        });
         await tx.deliveryZone.upsert({ where: { id: z.id }, create: z, update: z });
       }
       for (const p of data.promotions) {
+        const { businessId, productId, startsAt, endsAt } = p;
+        await tx.promotion.deleteMany({
+          where: {
+            businessId,
+            productId,
+            startsAt: { lt: endsAt },
+            endsAt: { gt: startsAt },
+            id: { not: p.id },
+          },
+        });
         await tx.promotion.upsert({ where: { id: p.id }, create: p, update: p });
       }
       for (const r of data.kbRules) {
