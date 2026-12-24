@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 
 const LINKS = [
   { href: "/dashboard", label: "Почетна" },
+  { href: "/dashboard/comments", label: "Коментари" },
   { href: "/dashboard/products", label: "Производи" },
   { href: "/dashboard/delivery", label: "Достава" },
   { href: "/dashboard/promotions", label: "Промоции" },
