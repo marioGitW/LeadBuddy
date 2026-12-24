@@ -24,8 +24,9 @@ export async function sendReply(
       comment: { select: { id: true, igCommentId: true } },
     },
   });
-  // Idempotent: a sent reply is never sent again.
-  if (!reply || reply.status === "sent") return;
+  // Idempotent: a sent reply is never sent again. A failed one neither, because the user may
+  // have sent another one since (a retry by pg-boss still has the status "pending").
+  if (!reply || reply.status !== "pending") return;
 
   const account = await getActiveAccount(ctx, businessId);
   if (!account) {

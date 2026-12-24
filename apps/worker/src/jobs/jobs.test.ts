@@ -347,6 +347,11 @@ describe("send-reply", () => {
     ).rejects.toThrow();
     await sendReply(context(), { businessId, replyId: reply.id }, lastTry);
     expect((await db.reply.findUniqueOrThrow({ where: { id: reply.id } })).status).toBe("failed");
+
+    // A late job must not send it, because the user may have sent another reply since.
+    ig = new FakeInstagram();
+    await sendReply(context(), { businessId, replyId: reply.id }, firstTry);
+    expect(ig.calls).toEqual([]);
   });
 });
 
