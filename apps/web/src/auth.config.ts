@@ -10,14 +10,7 @@ export const authConfig = {
   providers: [],
   callbacks: {
     authorized({ auth, request }) {
-      const isLoggedIn = Boolean(auth?.user);
-      if (request.nextUrl.pathname.startsWith("/dashboard")) {
-        return isLoggedIn;
-      }
-      if (request.nextUrl.pathname === "/login" && isLoggedIn) {
-        return Response.redirect(new URL("/dashboard", request.nextUrl));
-      }
-      return true;
+      return !request.nextUrl.pathname.startsWith("/dashboard") || Boolean(auth?.user);
     },
     jwt({ token, user }) {
       if (user) {

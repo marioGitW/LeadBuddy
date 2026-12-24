@@ -1,20 +1,16 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { getDashboardSummary } from "@leadbuddy/db";
-import { auth } from "@/auth";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { requireUser } from "@/lib/current-user";
 import { getDb } from "@/lib/db";
 
 export const metadata: Metadata = { title: "Почетна | LeadBuddy" };
 
 export default async function DashboardPage() {
-  const session = await auth();
-  if (!session?.user?.businessId) {
-    redirect("/login");
-  }
+  const user = await requireUser();
 
   // The business always comes from the session, never from the URL (DB.md section 6).
-  const summary = await getDashboardSummary(session.user.businessId, getDb());
+  const summary = await getDashboardSummary(user.businessId, getDb());
 
   const tiles = [
     { label: "Активни производи", value: summary.activeProducts },
