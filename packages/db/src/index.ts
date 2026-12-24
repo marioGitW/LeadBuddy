@@ -43,6 +43,11 @@ export {
   type SavePromotionResult,
 } from "./queries/promotions.ts";
 export {
+  registerBusiness,
+  type RegistrationInput,
+  type RegistrationResult,
+} from "./queries/registration.ts";
+export {
   type BusinessSettings,
   getBusinessSettings,
   updateBusinessSettings,

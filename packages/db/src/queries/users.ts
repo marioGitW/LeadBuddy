@@ -2,8 +2,8 @@ import type { UserRole } from "../generated/prisma/enums.ts";
 import { Prisma, type PrismaClient } from "../generated/prisma/client.ts";
 
 /**
- * Login lookup. This is the only user query without a business filter, because the
- * business is not known before login. It returns the business ID for the session.
+ * Login lookup. It has no business filter, because the business is not known before login
+ * (DB.md section 6). It returns the business ID for the session.
  */
 export function findUserForLogin(db: PrismaClient, email: string) {
   return db.user.findUnique({
