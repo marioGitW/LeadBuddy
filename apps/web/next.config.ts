@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
   agentRules: false,
   experimental: {
     agentUpgrade: false,
+    // Lets owner-only pages answer 403 with `forbidden()` (PRD.md AC-S7).
+    authInterrupts: true,
   },
 };
 

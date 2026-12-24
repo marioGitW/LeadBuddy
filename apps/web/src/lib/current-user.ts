@@ -1,6 +1,6 @@
 import "server-only";
 import { findSessionUser } from "@leadbuddy/db";
-import { redirect } from "next/navigation";
+import { forbidden, redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
@@ -29,5 +29,12 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  return user;
+}
+
+/** For owner-only pages: the owner, or status 403 with `dashboard/forbidden.tsx` (AC-S7). */
+export async function requireOwner(): Promise<CurrentUser> {
+  const user = await requireUser();
+  if (user.role !== "owner") forbidden();
   return user;
 }
