@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCurrentUser } from "@/lib/current-user";
@@ -16,7 +17,13 @@ export default async function LoginPage() {
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>LeadBuddy</CardTitle>
-          <CardDescription>Најавете се на вашата сметка.</CardDescription>
+          <CardDescription>
+            Најавете се на вашата сметка, или{" "}
+            <Link href="/register" className="underline underline-offset-4">
+              регистрирајте нов бизнис
+            </Link>
+            .
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <LoginForm />
