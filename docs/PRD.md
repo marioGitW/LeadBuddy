@@ -30,7 +30,7 @@ Small businesses in North Macedonia sell through Instagram. Buyers ask about pri
 | Role | Who | Access |
 |---|---|---|
 | Owner | Business owner | Everything for their business: knowledge base, settings, automation level, Instagram connection, users, posts, comments, orders, analytics |
-| Employee | Staff of the business | Approves and edits replies, manages leads and orders, creates and schedules posts. Cannot change settings, automation level, the Instagram connection or users |
+| Employee | Staff of the business | Approves and edits replies, manages leads and orders, creates and schedules posts. Sees the knowledge base but cannot change it. Cannot change settings, automation level, the Instagram connection or users |
 | Buyer | Instagram user | Never logs in. Uses only Instagram (comments, DMs if tester) and the public order page |
 
 - One installation supports many businesses. Every business has its own data, separated by `business_id`.
@@ -56,6 +56,7 @@ AC:
 - AC-S5: FAQ entries and `never_auto` topics can be added. A comment on a `never_auto` topic always goes to a human.
 - AC-S6: Default automation level for a new business is 1.
 - AC-S7: An employee cannot open or save settings, automation level, Instagram connection or users (server returns 403).
+- AC-S8: An employee sees the knowledge base (products, delivery zones, promotions, FAQ and `never_auto` topics) but cannot change it (server returns 403).
 
 ### 5.2 Posts
 

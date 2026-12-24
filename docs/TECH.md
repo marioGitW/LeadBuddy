@@ -57,6 +57,20 @@ leadbuddy/
   pnpm-workspace.yaml
 ```
 
+### 3.1 Dashboard pages and API
+
+- Pages are server components. They read through `packages/db` and never call the API.
+- Every change goes through a route handler in `apps/web/src/app/api`. The body is validated with Zod and `business_id` comes from the session.
+- Pages call `requireUser` (`src/lib/current-user.ts`). Owner-only route handlers are wrapped in `ownerRoute` (`src/lib/api.ts`).
+- Access checks read the user and role from the database on every request. The role in the session is from login time, so a removed user or a changed role takes effect at once.
+- A failed call returns `{ "error": "...", "fields": { "variants.0.value": "..." } }` with the text in Macedonian. `fields` is there only for validation errors. Statuses: 400 invalid input, 401 not logged in, 403 not the owner, 404 not found in this business.
+
+| Endpoint | Who | What it does |
+|---|---|---|
+| `POST /api/products` | Owner | Adds a product with its variants |
+| `PUT /api/products/{id}` | Owner | Replaces a product and its variants. Existing variants keep their ID |
+| `PATCH /api/products/{id}` | Owner | Archives or restores a product (`archived`) |
+
 ## 4. Environment variables
 
 Real values live only in `.env` (git-ignored). `.env.example` lists every name with an empty or dummy value.

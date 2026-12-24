@@ -19,12 +19,13 @@ Where the work stands. New to the project: start with the setup in `README.md`. 
 | 2026-12-15 | `apps/worker`: pg-boss worker with pino logs and all 9 jobs from `TECH.md` section 7, cron in Europe/Skopje. Instagram and AI are mocked behind interfaces. Automation levels, token encryption, tester-only private replies and idempotency covered by 27 tests, most against Postgres |
 | 2026-12-15 | `packages/ai`: Gemini then Groq through the OpenAI SDK, fallback and retry rules, daily limit, `ai_calls` logging, versioned prompts for the 3 tasks, Zod schemas, knowledge base context with word-by-word `pg_trgm` matching, post-validation in code. The worker uses it when keys are set |
 | 2026-12-15 | Docker: `Dockerfile` for web and worker, `migrate` service, `docker compose up -d --build` runs the whole stack. `pnpm setup:env` creates `.env`. README has the setup steps for teammates. Waiting for review |
+| 2026-12-24 | Products: list, add, edit, archive and restore, with variants and aliases. Dashboard menu. Owner-only API routes with the role read from the database. Employees see products but cannot change them (AC-S8). Tests for the queries, validation and API |
 
 ## In progress
 
 | Who | What |
 |---|---|
-| - | Nothing right now |
+| Mario Stojanovski | Setup and knowledge base (Next, item 1) |
 
 ## Next
 
@@ -32,7 +33,7 @@ Setup is finished. Before the features, someone adds the AI keys to their `.env`
 
 Features, in the MVP order from `PRD.md` section 6:
 
-1. Setup and knowledge base: business settings, products with variants and aliases, delivery zones, promotions, FAQ and never_auto rules, users and roles
+1. Setup and knowledge base, what is left: delivery zones, promotions, FAQ and never_auto rules, business settings, users and roles, then owner registration last
 2. Comments inbox: analysis, suggested replies, approve, edit, hide, ignore, automation levels
 3. Leads, public order page with server-side prices, orders and status changes
 4. Posts: photo upload with crop, three caption suggestions, scheduled publishing
