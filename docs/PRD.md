@@ -47,6 +47,8 @@ User stories:
 - As an owner, I register, log in and connect my Instagram professional account, so LeadBuddy can publish and read comments.
 - As an owner, I fill the knowledge base, so the AI answers only from my data.
 - As an owner, I set the business name, tone, automation level, private message on or off and the list of test accounts.
+- As an owner, I add the people who work with me and choose their role.
+- As a user, I change my own password.
 
 AC:
 - AC-S1: Login uses email and password (Auth.js, bcrypt). Wrong password shows an error and does not log in.
@@ -59,6 +61,8 @@ AC:
 - AC-S8: An employee sees the knowledge base (products, delivery zones, promotions, FAQ and `never_auto` topics) but cannot change it (server returns 403).
 - AC-S9: Two promotions for the same product, or two for all products, never run on the same day. When a new promotion overlaps another, the form names it and asks the owner whether to switch to the new one. After the owner confirms, a promotion that starts earlier ends the day before the new one, and any other is deleted. A promotion for one product wins over one for all products.
 - AC-S10: Saved settings apply from the next comment. Test accounts are saved in lowercase without "@". The order page address (`slug`) cannot be changed in settings, so the link in bio keeps working.
+- AC-S11: An owner adds, changes and deletes the users of their business, gives them the role owner or employee, and types their first password (at least 8 characters). A business can have several owners. Nobody can demote or delete themselves, so every business always has an owner. A changed role or a deleted user takes effect at once.
+- AC-S12: Every user can change their own password by entering the current one. An owner can set a new password for other users.
 
 ### 5.2 Posts
 

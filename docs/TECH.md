@@ -61,9 +61,9 @@ leadbuddy/
 
 - Pages are server components. They read through `packages/db` and never call the API.
 - Every change goes through a route handler in `apps/web/src/app/api`. The body is validated with Zod and `business_id` comes from the session.
-- Pages call `requireUser` (`src/lib/current-user.ts`). Owner-only pages call `requireOwner`, which answers 403 with `dashboard/forbidden.tsx`. Owner-only route handlers are wrapped in `ownerRoute` (`src/lib/api.ts`).
+- Pages call `requireUser` (`src/lib/current-user.ts`). Owner-only pages call `requireOwner`, which answers 403 with `dashboard/forbidden.tsx`. Owner-only route handlers are wrapped in `ownerRoute` (`src/lib/api.ts`), and the ones for every logged-in user in `userRoute`.
 - The 403 page needs the experimental Next.js option `authInterrupts` in `next.config.ts`. Check it when Next.js is upgraded.
-- Access checks read the user and role from the database on every request. The role in the session is from login time, so a removed user or a changed role takes effect at once.
+- Access checks read the user and role from the database on every request. The role in the session is from login time, so a removed user or a changed role takes effect at once. A new password does not end sessions that are already open. To cut access at once, delete the user.
 - A failed call returns `{ "error": "...", "fields": { "variants.0.value": "..." } }` with the text in Macedonian. `fields` is there only for validation errors. Statuses: 400 invalid input, 401 not logged in, 403 not the owner, 404 not found in this business, 409 in conflict with saved data.
 - Calendar days (promotions, the daily AI limit) are counted in Europe/Skopje with `packages/db/src/skopje-day.ts`.
 
@@ -76,6 +76,8 @@ leadbuddy/
 | `POST /api/promotions`, `PUT` and `DELETE /api/promotions/{id}` | Owner | Adds, changes or deletes a promotion. 409 with `overlaps` when it overlaps others (AC-S9). The same request with their IDs in `replaceIds` switches to the new one |
 | `POST /api/kb-rules`, `PUT` and `DELETE /api/kb-rules/{id}` | Owner | Adds, changes or deletes an FAQ entry or a `never_auto` topic |
 | `PUT /api/settings` | Owner | Replaces the business settings: name, tone, automation level, private messages and test accounts |
+| `POST /api/users`, `PUT` and `DELETE /api/users/{id}` | Owner | Adds, changes or deletes a user. An empty `password` in `PUT` keeps the current one. 409 for a used email, or when owners demote or delete themselves |
+| `PUT /api/account/password` | Every user | Changes the user's own password. Needs the current one |
 
 ## 4. Environment variables
 

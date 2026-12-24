@@ -467,7 +467,7 @@ The trigram index is created in the Prisma schema with `@@index([aliasesNormaliz
 
 ## 8. Seed data
 
-`pnpm db:seed` is idempotent: it uses fixed UUIDs and upserts, so it can run many times. A row added by hand that takes the place of a demo row (the same city, variant or promotion period) is removed. Other rows added by hand stay.
+`pnpm db:seed` is idempotent: it uses fixed UUIDs and upserts, so it can run many times. A row added by hand that takes the place of a demo row (the same user email, city, variant or promotion period) is removed. Other rows added by hand stay.
 
 - Business "Цвеќарница Демо" (slug `demo`), tone `formal`, automation level 1, private replies on, one test account username.
 - Owner `owner@demo.local` with password from `SEED_OWNER_PASSWORD`, and one employee.
