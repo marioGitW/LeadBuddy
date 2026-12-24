@@ -10,7 +10,7 @@ if (existsSync(rootEnv)) {
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@leadbuddy/db"],
-  serverExternalPackages: ["@prisma/client", "@prisma/adapter-pg", "pg"],
+  serverExternalPackages: ["@prisma/client", "@prisma/adapter-pg", "pg", "pg-boss"],
   // The repository has one rule file for agents, the root AGENTS.md. Next.js must not add another.
   agentRules: false,
   experimental: {
