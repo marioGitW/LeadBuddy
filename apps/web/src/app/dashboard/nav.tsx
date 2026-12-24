@@ -12,12 +12,15 @@ const LINKS = [
   { href: "/dashboard/rules", label: "Прашања и теми" },
 ] as const;
 
-export function DashboardNav() {
+const OWNER_LINKS = [{ href: "/dashboard/settings", label: "Поставки" }] as const;
+
+export function DashboardNav({ isOwner }: { isOwner: boolean }) {
   const pathname = usePathname();
+  const links = isOwner ? [...LINKS, ...OWNER_LINKS] : LINKS;
 
   return (
     <nav aria-label="Главно мени" className="flex flex-wrap gap-1 text-sm">
-      {LINKS.map(({ href, label }) => {
+      {links.map(({ href, label }) => {
         const active = href === "/dashboard" ? pathname === href : pathname.startsWith(href);
         return (
           <Link

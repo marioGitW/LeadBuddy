@@ -18,7 +18,7 @@ export default async function DashboardLayout({
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b px-6 py-3">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <span className="font-semibold">LeadBuddy</span>
-          <DashboardNav />
+          <DashboardNav isOwner={user.role === "owner"} />
         </div>
         <div className="flex items-center gap-4 text-sm">
           <span className="text-muted-foreground">{user.name}</span>
