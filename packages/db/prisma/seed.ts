@@ -28,15 +28,17 @@ async function main() {
       const b = data.business;
       await tx.business.upsert({ where: { id: b.id }, create: b, update: b });
 
+      // Someone may have deleted a demo row in the dashboard and added the same one by hand.
+      // It has another ID, so it is removed first. All other rows added by hand stay.
       for (const u of data.users) {
+        const { businessId, email } = u;
+        await tx.user.deleteMany({ where: { businessId, email, id: { not: u.id } } });
         const row = { ...u, passwordHash };
         await tx.user.upsert({ where: { id: u.id }, create: row, update: row });
       }
       for (const p of data.products) {
         await tx.product.upsert({ where: { id: p.id }, create: p, update: p });
       }
-      // Someone may have deleted a demo row in the dashboard and added the same one by hand.
-      // It has another ID, so it is removed first. All other rows added by hand stay.
       for (const v of data.variants) {
         const { businessId, productId, attribute, value } = v;
         await tx.productVariant.deleteMany({
