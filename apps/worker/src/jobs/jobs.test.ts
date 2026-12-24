@@ -2,11 +2,10 @@
 // faked. Each run creates its own business and deletes it at the end (cascade).
 
 import { randomBytes, randomUUID } from "node:crypto";
-import { createPrismaClient } from "@leadbuddy/db";
+import { createPrismaClient, encryptToken } from "@leadbuddy/db";
 import { pino } from "pino";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { WorkerConfig } from "../config.ts";
-import { encryptToken } from "../lib/token-crypto.ts";
 import { MockAiClient } from "../mocks/ai.ts";
 import { MockInstagramClient } from "../mocks/instagram.ts";
 import type { AiClient, CommentAnalysis } from "../ports/ai.ts";

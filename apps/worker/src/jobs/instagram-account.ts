@@ -1,4 +1,4 @@
-import { decryptToken } from "../lib/token-crypto.ts";
+import { decryptToken } from "@leadbuddy/db";
 import { InstagramApiError } from "../ports/instagram.ts";
 import type { JobContext } from "./context.ts";
 

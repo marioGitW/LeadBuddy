@@ -1,4 +1,4 @@
-import { encryptToken } from "../lib/token-crypto.ts";
+import { encryptToken } from "@leadbuddy/db";
 import type { JobContext } from "./context.ts";
 import { getActiveAccount } from "./instagram-account.ts";
 
