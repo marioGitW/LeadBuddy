@@ -21,3 +21,4 @@ export {
 } from "./queries/products.ts";
 export { findSessionUser, findUserForLogin } from "./queries/users.ts";
 export { BUSINESS_ID as DEMO_BUSINESS_ID, seedId } from "./seed-data.ts";
+export { skopjeDay, skopjeDayStart, startOfSkopjeDay } from "./skopje-day.ts";

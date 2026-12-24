@@ -1,7 +1,6 @@
-import type { AiCallStatus, AiTask, PrismaClient } from "@leadbuddy/db";
+import { type AiCallStatus, type AiTask, type PrismaClient, startOfSkopjeDay } from "@leadbuddy/db";
 import type { z } from "zod";
 import { type ChatMessage, classifyError, type Provider } from "./provider.ts";
-import { startOfSkopjeDay } from "./skopje-day.ts";
 import type { AiResult } from "./types.ts";
 
 export type RunTaskInput<S extends z.ZodType> = {
