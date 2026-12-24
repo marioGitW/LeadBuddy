@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { signOut } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/current-user";
@@ -21,7 +22,9 @@ export default async function DashboardLayout({
           <DashboardNav isOwner={user.role === "owner"} />
         </div>
         <div className="flex items-center gap-4 text-sm">
-          <span className="text-muted-foreground">{user.name}</span>
+          <Link href="/dashboard/account" className="text-muted-foreground hover:underline">
+            {user.name}
+          </Link>
           <form action={logout}>
             <Button type="submit" variant="outline" size="sm">
               Одјава

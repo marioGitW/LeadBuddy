@@ -12,7 +12,10 @@ const LINKS = [
   { href: "/dashboard/rules", label: "Прашања и теми" },
 ] as const;
 
-const OWNER_LINKS = [{ href: "/dashboard/settings", label: "Поставки" }] as const;
+const OWNER_LINKS = [
+  { href: "/dashboard/settings", label: "Поставки" },
+  { href: "/dashboard/users", label: "Корисници" },
+] as const;
 
 export function DashboardNav({ isOwner }: { isOwner: boolean }) {
   const pathname = usePathname();
