@@ -4,20 +4,32 @@ import { requiredText } from "@/lib/validation";
 // bcrypt reads only the first 72 bytes, and a Cyrillic letter takes two.
 const fitsBcrypt = (password: string) => new TextEncoder().encode(password).length <= 72;
 
-const newPassword = z
+export const newPassword = z
   .string({ error: "Внесете лозинка." })
   .min(8, "Лозинката мора да има најмалку 8 знаци.")
   .refine(fitsBcrypt, "Лозинката е предолга.");
 
+export const repeatPassword = z.string({ error: "Повторете ја лозинката." });
+
+/** Options for the `refine` of a form that asks for a new password twice. */
+export const REPEAT_CHECK = {
+  path: ["repeatPassword"],
+  message: "Лозинките не се исти.",
+  // Also when another field is wrong, so all errors show at once.
+  when: ({ value }: { value: unknown }) => typeof value === "object" && value !== null,
+};
+
+/** Saved in lowercase (DB.md section 3.1), so login works in any letter case. */
+export const email = z
+  .string({ error: "Внесете е-пошта." })
+  .trim()
+  .toLowerCase()
+  .max(254, "Е-поштата е предолга.")
+  .pipe(z.email("Внесете точна е-пошта."));
+
 const user = z.object({
   name: requiredText(120, "Внесете име."),
-  // Saved in lowercase (DB.md section 3.1), so login works in any letter case.
-  email: z
-    .string({ error: "Внесете е-пошта." })
-    .trim()
-    .toLowerCase()
-    .max(254, "Е-поштата е предолга.")
-    .pipe(z.email("Внесете точна е-пошта.")),
+  email,
   role: z.enum(["owner", "employee"], { error: "Изберете улога." }),
 });
 
@@ -34,15 +46,10 @@ export const changedUserSchema = user.extend({
 /** A user changing their own password. */
 export const ownPasswordSchema = z
   .object({
-    currentPassword: z.string({ error: "Внесете ја сегашната лозинка." }).min(1, {
-      error: "Внесете ја сегашната лозинка.",
-    }),
+    currentPassword: z
+      .string({ error: "Внесете ја сегашната лозинка." })
+      .min(1, "Внесете ја сегашната лозинка."),
     newPassword,
-    repeatPassword: z.string({ error: "Повторете ја новата лозинка." }),
+    repeatPassword,
   })
-  .refine((form) => form.newPassword === form.repeatPassword, {
-    path: ["repeatPassword"],
-    message: "Лозинките не се исти.",
-    // Also when another field is wrong, so all errors show at once.
-    when: ({ value }) => typeof value === "object" && value !== null,
-  });
+  .refine((form) => form.newPassword === form.repeatPassword, REPEAT_CHECK);
