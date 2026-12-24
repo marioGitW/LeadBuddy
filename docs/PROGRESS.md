@@ -23,12 +23,13 @@ Where the work stands. New to the project: start with the setup in `README.md`. 
 | 2026-12-24 | Delivery zones, promotions, FAQ and never_auto topics: list, add, edit and delete. A new promotion that overlaps another asks the owner to switch (AC-S9). The daily AI limit now starts at midnight also on days when the clocks change. The seed works after demo rows were deleted and added again |
 | 2026-12-24 | Business settings: name, tone, automation level, private messages and test accounts (AC-S10). Owner-only pages answer 403 to employees (AC-S7) |
 | 2026-12-24 | Users and roles: the owner adds, changes and deletes users (AC-S11). Every user can change their own password (AC-S12) |
+| 2026-12-24 | Registration: anyone can create a business and becomes its owner (AC-S13). Setup and knowledge base is finished, except the Instagram connection, which is under Integration work |
 
 ## In progress
 
 | Who | What |
 |---|---|
-| Mario Stojanovski | Setup and knowledge base (Next, item 1) |
+| - | Nothing right now |
 
 ## Next
 
@@ -36,13 +37,12 @@ Setup is finished. Before the features, someone adds the AI keys to their `.env`
 
 Features, in the MVP order from `PRD.md` section 6:
 
-1. Setup and knowledge base, what is left: owner registration
-2. Comments inbox: analysis, suggested replies, approve, edit, hide, ignore, automation levels
-3. Leads, public order page with server-side prices, orders and status changes
-4. Posts: photo upload with crop, three caption suggestions, scheduled publishing
-5. DM flow for testers: order from the extracted message (`extract-order`)
-6. Evaluation benchmark (D12): labeled comment set and evaluation script, then choose `GEMINI_MODEL` and `GROQ_MODEL`
-7. Analytics per post (cut first if time is short)
+1. Comments inbox: analysis, suggested replies, approve, edit, hide, ignore, automation levels
+2. Leads, public order page with server-side prices, orders and status changes
+3. Posts: photo upload with crop, three caption suggestions, scheduled publishing
+4. DM flow for testers: order from the extracted message (`extract-order`)
+5. Evaluation benchmark (D12): labeled comment set and evaluation script, then choose `GEMINI_MODEL` and `GROQ_MODEL`
+6. Analytics per post (cut first if time is short)
 
 Integration work:
 

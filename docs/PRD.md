@@ -63,6 +63,7 @@ AC:
 - AC-S10: Saved settings apply from the next comment. Test accounts are saved in lowercase without "@". The order page address (`slug`) cannot be changed in settings, so the link in bio keeps working.
 - AC-S11: An owner adds, changes and deletes the users of their business, gives them the role owner or employee, and types their first password (at least 8 characters). A business can have several owners. Nobody can demote or delete themselves, so every business always has an owner. A changed role or a deleted user takes effect at once.
 - AC-S12: Every user can change their own password by entering the current one. An owner can set a new password for other users.
+- AC-S13: Anyone can register a business with its name, the order page address (`slug`), their own name, email and password. They become its owner and are logged in. The form suggests the address from the business name ("Цвеќарница Роза" gives `cvekarnica-roza`) and the owner can change it before saving. An address or email that is already used is refused. One visitor gets 10 tries in an hour.
 
 ### 5.2 Posts
 

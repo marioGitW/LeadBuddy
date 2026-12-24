@@ -449,6 +449,7 @@ The trigram index is created in the Prisma schema with `@@index([aliasesNormaliz
 
 - Every tenant table has `business_id not null`. Evaluation tables are the only exception. `ai_calls.business_id` is null only for evaluation runs.
 - Every query on a tenant table filters by `business_id`. No exceptions in dashboard and API code.
+- Login and registration run before the business is known. Login finds the user by `email`. Registration only checks whether a `slug` or `email` is already used, because both are unique in the whole installation.
 - The web app takes `business_id` from the session, never from the request body or URL.
 - Data access goes through functions in `packages/db` that take `businessId` as their first argument.
 - The public order page finds the business by `slug`, then scopes every query to that `business_id`.
