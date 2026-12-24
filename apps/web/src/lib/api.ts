@@ -1,9 +1,16 @@
 import "server-only";
-import type { z } from "zod";
+import type { PromotionOverlap } from "@leadbuddy/db";
+import { z } from "zod";
 import { type CurrentUser, getCurrentUser } from "@/lib/current-user";
 
-/** Body of every failed API response. `fields` maps an input path ("variants.0.value") to its error. */
-export type ApiError = { error: string; fields?: Record<string, string> };
+/** Body of every failed API response. */
+export type ApiError = {
+  error: string;
+  /** Input path ("variants.0.value") to its error. */
+  fields?: Record<string, string>;
+  /** Promotions in the way of the one that was sent. The owner decides what happens to them. */
+  overlaps?: PromotionOverlap[];
+};
 
 export function apiError(status: number, error: string, fields?: Record<string, string>) {
   return Response.json({ error, fields } satisfies ApiError, { status });
@@ -22,6 +29,12 @@ export function ownerRoute<Context>(
     if (user.role !== "owner") return apiError(403, "Само сопственикот може да го направи ова.");
     return handler(user, request, context);
   };
+}
+
+/** The `id` from the URL, or null when it is not a UUID, which PostgreSQL would reject. */
+export async function routeId(params: Promise<{ id: string }>): Promise<string | null> {
+  const { id } = await params;
+  return z.uuid().safeParse(id).success ? id : null;
 }
 
 /** Reads and validates a JSON body. On failure `response` is ready to return. */

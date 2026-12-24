@@ -1,9 +1,5 @@
 import { z } from "zod";
-
-const MAX_NUMBER = 10_000_000;
-
-const wholeNumber = (message: string) =>
-  z.number({ error: message }).int(message).max(MAX_NUMBER, "Бројот е преголем.");
+import { requiredText, wholeNumber } from "@/lib/validation";
 
 // As typed, in Cyrillic and Latin (PRD.md AC-S3). Empty and repeated ones are dropped.
 const aliases = z
@@ -18,11 +14,7 @@ const aliases = z
 const variantSchema = z.object({
   id: z.uuid().optional(),
   attribute: z.enum(["color", "size"], { error: "Изберете боја или големина." }),
-  value: z
-    .string({ error: "Внесете вредност." })
-    .trim()
-    .min(1, "Внесете вредност.")
-    .max(60, "Вредноста може да има најмногу 60 знаци."),
+  value: requiredText(60, "Внесете вредност."),
   aliases,
   priceDelta: wholeNumber("Внесете цел број, на пример 0."),
   stock: wholeNumber("Внесете цел број или оставете празно.")
@@ -33,11 +25,7 @@ const variantSchema = z.object({
 /** What the product form sends and the products API accepts. */
 export const productSchema = z
   .object({
-    name: z
-      .string({ error: "Внесете име." })
-      .trim()
-      .min(1, "Внесете име.")
-      .max(120, "Името може да има најмногу 120 знаци."),
+    name: requiredText(120, "Внесете име."),
     description: z
       .string()
       .trim()

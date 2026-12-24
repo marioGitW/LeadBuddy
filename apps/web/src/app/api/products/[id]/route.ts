@@ -1,6 +1,5 @@
 import { setProductArchived, updateProduct } from "@leadbuddy/db";
-import { z } from "zod";
-import { apiError, ownerRoute, readBody } from "@/lib/api";
+import { apiError, ownerRoute, readBody, routeId } from "@/lib/api";
 import { getDb } from "@/lib/db";
 import { archiveSchema, productSchema } from "@/lib/product-schema";
 
@@ -10,8 +9,8 @@ const notFound = () => apiError(404, "Производот не постои.");
 
 /** Replaces a product and its variants. */
 export const PUT = ownerRoute<Context>(async (user, request, { params }) => {
-  const { id } = await params;
-  if (!z.uuid().safeParse(id).success) return notFound();
+  const id = await routeId(params);
+  if (!id) return notFound();
   const body = await readBody(request, productSchema);
   if ("response" in body) return body.response;
 
@@ -21,8 +20,8 @@ export const PUT = ownerRoute<Context>(async (user, request, { params }) => {
 
 /** Archives or restores a product. */
 export const PATCH = ownerRoute<Context>(async (user, request, { params }) => {
-  const { id } = await params;
-  if (!z.uuid().safeParse(id).success) return notFound();
+  const id = await routeId(params);
+  if (!id) return notFound();
   const body = await readBody(request, archiveSchema);
   if ("response" in body) return body.response;
 

@@ -4,9 +4,9 @@ const UNKNOWN_ERROR = "Нешто тргна наопаку. Обидете се
 
 /** Calls our own API from the browser. Returns null on success, else the error to show. */
 export async function sendJson(
-  method: "POST" | "PUT" | "PATCH",
+  method: "POST" | "PUT" | "PATCH" | "DELETE",
   url: string,
-  body: unknown,
+  body?: unknown,
 ): Promise<ApiError | null> {
   try {
     const response = await fetch(url, {
@@ -16,7 +16,7 @@ export async function sendJson(
     });
     if (response.ok) return null;
     const failure = (await response.json()) as Partial<ApiError>;
-    return { error: failure.error ?? UNKNOWN_ERROR, fields: failure.fields };
+    return { ...failure, error: failure.error ?? UNKNOWN_ERROR };
   } catch {
     // No connection, or a server error without a JSON body.
     return { error: UNKNOWN_ERROR };
