@@ -63,13 +63,17 @@ leadbuddy/
 - Every change goes through a route handler in `apps/web/src/app/api`. The body is validated with Zod and `business_id` comes from the session.
 - Pages call `requireUser` (`src/lib/current-user.ts`). Owner-only route handlers are wrapped in `ownerRoute` (`src/lib/api.ts`).
 - Access checks read the user and role from the database on every request. The role in the session is from login time, so a removed user or a changed role takes effect at once.
-- A failed call returns `{ "error": "...", "fields": { "variants.0.value": "..." } }` with the text in Macedonian. `fields` is there only for validation errors. Statuses: 400 invalid input, 401 not logged in, 403 not the owner, 404 not found in this business.
+- A failed call returns `{ "error": "...", "fields": { "variants.0.value": "..." } }` with the text in Macedonian. `fields` is there only for validation errors. Statuses: 400 invalid input, 401 not logged in, 403 not the owner, 404 not found in this business, 409 in conflict with saved data.
+- Calendar days (promotions, the daily AI limit) are counted in Europe/Skopje with `packages/db/src/skopje-day.ts`.
 
 | Endpoint | Who | What it does |
 |---|---|---|
 | `POST /api/products` | Owner | Adds a product with its variants |
 | `PUT /api/products/{id}` | Owner | Replaces a product and its variants. Existing variants keep their ID |
 | `PATCH /api/products/{id}` | Owner | Archives or restores a product (`archived`) |
+| `POST /api/delivery-zones`, `PUT` and `DELETE /api/delivery-zones/{id}` | Owner | Adds, changes or deletes a delivery zone. 409 when the city already exists in any spelling |
+| `POST /api/promotions`, `PUT` and `DELETE /api/promotions/{id}` | Owner | Adds, changes or deletes a promotion. 409 with `overlaps` when it overlaps others (AC-S9). The same request with their IDs in `replaceIds` switches to the new one |
+| `POST /api/kb-rules`, `PUT` and `DELETE /api/kb-rules/{id}` | Owner | Adds, changes or deletes an FAQ entry or a `never_auto` topic |
 
 ## 4. Environment variables
 

@@ -139,10 +139,12 @@ Unique (`business_id`, `city_normalized`).
 | title | text | no | | |
 | discount_percent | smallint | yes | | Check 1 to 100 |
 | discount_amount | integer | yes | | Денари |
-| starts_at | timestamptz | no | | |
-| ends_at | timestamptz | no | | Check `ends_at > starts_at` |
+| starts_at | timestamptz | no | | Midnight in Skopje at the start of the first day |
+| ends_at | timestamptz | no | | Midnight in Skopje after the last day. Check `ends_at > starts_at` |
 
 Check: exactly one of `discount_percent` and `discount_amount` is set.
+
+Promotions with the same `product_id` (or both null) never overlap. The app enforces this on every write (`PRD.md` AC-S9).
 
 **kb_rules**
 
@@ -465,7 +467,7 @@ The trigram index is created in the Prisma schema with `@@index([aliasesNormaliz
 
 ## 8. Seed data
 
-`pnpm db:seed` is idempotent: it uses fixed UUIDs and upserts, so it can run many times.
+`pnpm db:seed` is idempotent: it uses fixed UUIDs and upserts, so it can run many times. A row added by hand that takes the place of a demo row (the same city, variant or promotion period) is removed. Other rows added by hand stay.
 
 - Business "Цвеќарница Демо" (slug `demo`), tone `formal`, automation level 1, private replies on, one test account username.
 - Owner `owner@demo.local` with password from `SEED_OWNER_PASSWORD`, and one employee.

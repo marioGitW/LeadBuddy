@@ -52,11 +52,12 @@ AC:
 - AC-S1: Login uses email and password (Auth.js, bcrypt). Wrong password shows an error and does not log in.
 - AC-S2: Instagram connection uses Business Login for Instagram. After success the account username is shown and the token is stored encrypted.
 - AC-S3: Products have name, description, price, stock, variants (color, size) and aliases. Aliases accept Cyrillic and Latin values ("букет, buket, рози, ruzi").
-- AC-S4: Delivery zones have city, price and delivery time. Promotions have start and end dates and are active only inside that range.
+- AC-S4: Delivery zones have city, price and delivery time. Promotions have start and end dates and are active only inside that range. Both are whole days in Europe/Skopje, and the last day is included.
 - AC-S5: FAQ entries and `never_auto` topics can be added. A comment on a `never_auto` topic always goes to a human.
 - AC-S6: Default automation level for a new business is 1.
 - AC-S7: An employee cannot open or save settings, automation level, Instagram connection or users (server returns 403).
 - AC-S8: An employee sees the knowledge base (products, delivery zones, promotions, FAQ and `never_auto` topics) but cannot change it (server returns 403).
+- AC-S9: Two promotions for the same product, or two for all products, never run on the same day. When a new promotion overlaps another, the form names it and asks the owner whether to switch to the new one. After the owner confirms, a promotion that starts earlier ends the day before the new one, and any other is deleted. A promotion for one product wins over one for all products.
 
 ### 5.2 Posts
 
