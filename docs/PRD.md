@@ -90,7 +90,7 @@ AC:
 - AC-C1: New comments on posts from the last 30 days appear within 2 minutes plus AI time. Each comment is stored once (unique `ig_comment_id`).
 - AC-C2: Cyrillic and Latin comments with the same meaning match the same product through aliases.
 - AC-C3: The AI response matches the schema in `TECH.md`. An invalid response gets one retry, then the comment goes to a human.
-- AC-C4: Replies are always in Macedonian Cyrillic, in the tone from settings ("Вие" or "ти").
+- AC-C4: AI replies are always in Macedonian Cyrillic, in the tone from settings ("Вие" or "ти"). A reply that a user edits or writes may contain Latin letters, for example the size "XL" or a brand name.
 - AC-C5: If the asked product, variant or city is not in the knowledge base, `needs_human` is true and no reply is sent automatically.
 - AC-C6: Level 1: nothing is sent without approval.
 - AC-C7: Level 2: praise is replied to and spam is hidden automatically only at confidence 0.85 or higher. Everything else waits.
@@ -98,6 +98,7 @@ AC:
 - AC-C9: `complaint`, `never_auto` topics and `needs_human` always wait for a human at every level.
 - AC-C10: A user can approve, edit and send, hide, or ignore each suggestion.
 - AC-C11: When the daily AI call limit of the business is reached, new comments are stored and wait for a human with reason "AI limit".
+- AC-C12: The inbox has the tabs waiting, replied, hidden and ignored, and new comments appear without reloading the page. A comment gets one reply or is hidden once, also when two users click at the same time. It waits until Instagram accepts the reply. If sending fails, the user sees it and can try again with the same text. An ignored comment can still be answered later.
 
 Intents: `price`, `availability`, `delivery`, `order`, `praise`, `complaint`, `spam`, `other`.
 

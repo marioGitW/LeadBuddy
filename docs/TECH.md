@@ -26,7 +26,7 @@ Instagram API calls happen only in the worker, except the OAuth flow in `apps/we
 | Web | Next.js 16 (App Router, Turbopack), React 19, Tailwind CSS 4, shadcn/ui (Radix). Route protection is in `apps/web/src/proxy.ts` (Next.js 16 name for middleware). Next.js agent files are turned off in `next.config.ts`, so the root `AGENTS.md` stays the only rule file |
 | API | Next.js route handlers, Zod |
 | Auth | Auth.js v5 (`next-auth` 5 beta) with credentials and JWT sessions. Passwords use bcrypt through the pure JS `bcryptjs` package, so no native build is needed on Windows. The session carries user ID, `businessId` and role |
-| Jobs | pg-boss |
+| Jobs | pg-boss. The worker creates the queues and runs the jobs, the web app only adds jobs |
 | Database | PostgreSQL 17, Prisma 7 (`prisma-client` generator with the `@prisma/adapter-pg` driver adapter), `pg_trgm`. Config in `packages/db/prisma.config.ts`, which reads the root `.env`. Seed runs with `tsx` |
 | AI | OpenAI SDK with Gemini and Groq OpenAI-compatible base URLs |
 | Instagram | Instagram API with Instagram Login (`graph.instagram.com`), plain `fetch` |
@@ -64,7 +64,7 @@ leadbuddy/
 - Pages call `requireUser` (`src/lib/current-user.ts`). Owner-only pages call `requireOwner`, which answers 403 with `dashboard/forbidden.tsx`. Owner-only route handlers are wrapped in `ownerRoute` (`src/lib/api.ts`), and the ones for every logged-in user in `userRoute`.
 - The 403 page needs the experimental Next.js option `authInterrupts` in `next.config.ts`. Check it when Next.js is upgraded.
 - Access checks read the user and role from the database on every request. The role in the session is from login time, so a removed user or a changed role takes effect at once. A new password does not end sessions that are already open. To cut access at once, delete the user.
-- A failed call returns `{ "error": "...", "fields": { "variants.0.value": "..." } }` with the text in Macedonian. `fields` is there only for validation errors. Statuses: 400 invalid input, 401 not logged in, 403 not the owner, 404 not found in this business, 409 in conflict with saved data, 429 too many tries.
+- A failed call returns `{ "error": "...", "fields": { "variants.0.value": "..." } }` with the text in Macedonian. `fields` is there only for validation errors. Statuses: 400 invalid input, 401 not logged in, 403 not the owner, 404 not found in this business, 409 in conflict with saved data, 429 too many tries, 503 the job queue is not available.
 - Registration is the only endpoint in the table below that works without login. Its limit of 10 tries in an hour for one IP address is counted in memory (`src/lib/rate-limit.ts`), so a restart of the web app clears it. Behind the tunnel the address comes from the `CF-Connecting-IP` header.
 - Calendar days (promotions, the daily AI limit) are counted in Europe/Skopje with `packages/db/src/skopje-day.ts`.
 
@@ -79,6 +79,7 @@ leadbuddy/
 | `PUT /api/settings` | Owner | Replaces the business settings: name, tone, automation level, private messages and test accounts |
 | `POST /api/users`, `PUT` and `DELETE /api/users/{id}` | Owner | Adds, changes or deletes a user. An empty `password` in `PUT` keeps the current one. 409 for a used email, or when owners demote or delete themselves |
 | `PUT /api/account/password` | Every user | Changes the user's own password. Needs the current one |
+| `POST /api/comments/{id}` | Every user | `action` is `reply` (with `text`, at most 1000 characters, our own limit), `hide` or `ignore`. `reply` and `hide` store a pending row in `replies`, queue `send-reply` and answer 202. 409 when the comment is not analyzed yet or someone already handled it |
 | `POST /api/register` | Everyone | Creates a business with its owner and logs the owner in (AC-S13). 409 for a used address or email |
 
 ## 4. Environment variables
@@ -247,6 +248,8 @@ Private replies and DMs go only to users in the business's test account list. Wi
 | `refresh-ig-tokens` | Cron daily 03:00 | Refresh tokens older than 7 days |
 | `cleanup-retention` | Cron weekly, Sunday 04:00 | Delete data past retention (see `DB.md`) |
 
+Job names and payloads are in `packages/db/src/jobs.ts`. The web app adds jobs through `apps/web/src/lib/queue.ts`. The queues exist after the worker has run once. Before that, or when the queue is down, the reply is marked as failed and the user can try again.
+
 All cron times are Europe/Skopje. Jobs are idempotent: running a job twice must not send a reply twice or create a duplicate order.
 
 Worker structure (`apps/worker/src`):
@@ -254,7 +257,8 @@ Worker structure (`apps/worker/src`):
 - `ports/` holds the interfaces the jobs use: `InstagramClient` (section 6) and `AiClient` (section 5). `packages/ai` and the real Instagram client will implement them.
 - `mocks/` holds the implementations used until then. The Instagram mock returns no new comments or messages and answers writes with fake IDs. The AI mock returns `ai_not_configured`, so every comment waits for a human.
 - `jobs/` holds one handler per job. Each takes the `businessId` from the payload and scopes every query to it. Retries: 429 and 5xx from Instagram are retried with backoff, other errors mark the reply or post as failed.
-- `lib/token-crypto.ts` encrypts Instagram tokens (section 11). `lib/automation.ts` holds the automation level rules (PRD.md AC-C6 to AC-C9).
+- `send-reply` sends only replies with status `pending`. A failed reply is never sent later by itself, because the user may have sent another one since.
+- Instagram tokens are encrypted with `packages/db/src/token-crypto.ts` (section 11), because the seed needs it too. `lib/automation.ts` holds the automation level rules (PRD.md AC-C6 to AC-C9).
 - `extract-order` only logs the extracted fields for now. Creating the `dm` order needs the server-side price calculation that comes with the orders feature.
 - Run it with `pnpm dev:worker`. Handler tests in `jobs/jobs.test.ts` run against the local Postgres, so `pnpm test` needs `docker compose up -d postgres`.
 

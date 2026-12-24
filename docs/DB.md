@@ -468,16 +468,17 @@ The trigram index is created in the Prisma schema with `@@index([aliasesNormaliz
 
 ## 8. Seed data
 
-`pnpm db:seed` is idempotent: it uses fixed UUIDs and upserts, so it can run many times. A row added by hand that takes the place of a demo row (the same user email, city, variant or promotion period) is removed. Other rows added by hand stay.
+`pnpm db:seed` is idempotent: it uses fixed UUIDs and upserts, so it can run many times. A row added by hand that takes the place of a demo row (the same user email, city, variant or promotion period) is removed. Other rows added by hand stay. Demo comments get their first status back, and replies sent to them from the inbox are removed.
 
 - Business "Цвеќарница Демо" (slug `demo`), tone `formal`, automation level 1, private replies on, one test account username.
 - Owner `owner@demo.local` with password from `SEED_OWNER_PASSWORD`, and one employee.
 - 8 products with Cyrillic and Latin aliases (for example "букет, buket, рози, ruzi") and color and size variants. No "жолти" variant, for the missing-variant demo.
+- A connected Instagram account that does not exist (`cvekarnica_demo`), so replies work with the mocked Instagram. It is added only when `TOKEN_ENCRYPTION_KEY` is set, and it never replaces another connected account.
 - 5 delivery zones: Скопје, Куманово, Тетово, Битола, Охрид.
 - 1 active promotion.
 - 2 kb_rules of type `faq`, 2 of type `never_auto` (рекламации, враќање).
 - 3 published posts with fake `ig_media_id` values.
-- 20 comments, about half Cyrillic and half Latin, with analyses.
+- 20 comments, about half Cyrillic and half Latin, with analyses, and a sent reply for the ones that are replied to or hidden.
 - 5 leads and 4 orders in different statuses with both sources.
 
 No real person's data is in the seed.
