@@ -60,7 +60,7 @@ The data model. Read `DECISIONS.md`, `PRD.md` and `TECH.md` first. This file is 
 | tone | tone | no | `formal` | |
 | automation_level | smallint | no | 1 | Check 1 to 3 |
 | private_replies_enabled | boolean | no | false | |
-| test_accounts | text[] | no | `{}` | Instagram usernames with the Tester role |
+| test_accounts | text[] | no | `{}` | Instagram usernames with the Tester role. Lowercase, without "@" |
 
 **users**
 
