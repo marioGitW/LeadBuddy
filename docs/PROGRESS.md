@@ -30,7 +30,7 @@ Where the work stands. New to the project: start with the setup in `README.md`. 
 
 | Who | What |
 |---|---|
-| Filip Stankovski | Public order page and orders |
+| Filip Stankovski | Leads and the public order page |
 
 ## Next
 
