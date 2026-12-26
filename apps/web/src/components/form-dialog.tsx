@@ -21,7 +21,7 @@ export function useSave(onSaved: () => void) {
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<ApiError | null>(null);
 
-  async function save(method: "POST" | "PUT" | "DELETE", url: string, body?: unknown) {
+  async function save(method: "POST" | "PUT" | "PATCH" | "DELETE", url: string, body?: unknown) {
     setPending(true);
     setFailure(null);
     const result = await sendJson(method, url, body);

@@ -1,14 +1,11 @@
 import { z } from "zod";
-import { requiredText } from "@/lib/validation";
-
-// The worker compares usernames in lowercase and without "@", so they are saved that way.
-const cleanUsername = (text: string) => text.trim().replace(/^@/, "").toLowerCase();
+import { cleanUsername, IG_USERNAME, requiredText } from "@/lib/validation";
 
 const testAccounts = z
   .array(z.string())
   .transform((list) => [...new Set(list.map(cleanUsername).filter(Boolean))])
   .superRefine((list, ctx) => {
-    const wrong = list.filter((username) => !/^[a-z0-9._]{1,30}$/.test(username));
+    const wrong = list.filter((username) => !IG_USERNAME.test(username));
     if (wrong.length > 0) {
       ctx.addIssue({
         code: "custom",
