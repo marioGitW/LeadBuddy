@@ -14,7 +14,10 @@ export async function pollComments(ctx: JobContext): Promise<void> {
 
   for (const { id: businessId } of businesses) {
     const log = ctx.log.child({ businessId });
-    const account = await getActiveAccount(ctx, businessId);
+    const account = await getActiveAccount(ctx, businessId).catch((error: unknown) => {
+      log.error({ err: error }, "instagram token could not be read");
+      return null;
+    });
     if (!account) continue;
     const accountId = account.id;
     if (ctx.skipNextPoll.delete(accountId)) {
