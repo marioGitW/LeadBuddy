@@ -37,6 +37,14 @@ export {
   matchProducts,
 } from "./queries/knowledge.ts";
 export {
+  countLeads,
+  type LeadDetails,
+  listLeads,
+  MANUAL_LEAD_STATUSES,
+  type ManualLeadStatus,
+  setLeadStatus,
+} from "./queries/leads.ts";
+export {
   createProduct,
   getProduct,
   listProducts,
