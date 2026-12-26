@@ -79,3 +79,75 @@ export async function setLeadStatus(
   const exists = await db.lead.count({ where: { id: leadId, businessId } });
   return exists > 0 ? "has_order" : "not_found";
 }
+
+// How far a lead has come. Merging keeps the furthest status.
+const STATUS_ORDER: LeadStatus[] = ["lost", "new", "contacted", "ordered"];
+
+export type MergeLeadsResult =
+  | "merged"
+  | "not_found"
+  /** No other lead of this business has the username. */
+  | "unknown_username"
+  /** Both wrote comments, so they are two different Instagram users (PRD.md AC-O1). */
+  | "both_from_instagram";
+
+/**
+ * Merges the lead with this username into the lead with `leadId`, or the other way around:
+ * the lead that comes from Instagram stays, so the next comments still find it. Orders and
+ * messages move to the lead that stays, and the other one is deleted.
+ */
+export function mergeLeads(
+  businessId: string,
+  db: PrismaClient,
+  leadId: string,
+  username: string,
+): Promise<MergeLeadsResult> {
+  return db.$transaction(async (tx): Promise<MergeLeadsResult> => {
+    await lockLeads(businessId, tx);
+    const lead = await tx.lead.findFirst({ where: { id: leadId, businessId } });
+    if (!lead) return "not_found";
+    const others = await tx.lead.findMany({
+      where: { businessId, username, id: { not: leadId } },
+      orderBy: { id: "asc" },
+    });
+    if (others.length === 0) return "unknown_username";
+    const other = others.find((o) => !o.igScopedUserId || !lead.igScopedUserId);
+    if (!other) return "both_from_instagram";
+
+    const [kept, removed] = other.igScopedUserId ? [other, lead] : [lead, other];
+    const firstPostId = kept.firstPostId ?? removed.firstPostId;
+    const moved = { businessId, leadId: removed.id };
+    await tx.order.updateMany({ where: moved, data: { leadId: kept.id } });
+    await tx.dmMessage.updateMany({ where: moved, data: { leadId: kept.id } });
+    // An order from the order page did not know its post until now (AC-O8).
+    await tx.order.updateMany({
+      where: { businessId, leadId: kept.id, postId: null },
+      data: { postId: firstPostId },
+    });
+    await tx.lead.delete({ where: { id: removed.id, businessId } });
+    await tx.lead.update({
+      where: { id: kept.id, businessId },
+      data: {
+        username: kept.username ?? removed.username,
+        firstCommentId: kept.firstCommentId ?? removed.firstCommentId,
+        firstPostId,
+        status:
+          STATUS_ORDER.indexOf(removed.status) > STATUS_ORDER.indexOf(kept.status)
+            ? removed.status
+            : kept.status,
+        // A tester gets one private reply, also after a merge (AC-O2).
+        privateReplySentAt: kept.privateReplySentAt ?? removed.privateReplySentAt,
+      },
+    });
+    return "merged";
+  });
+}
+
+/**
+ * One change of who is who at a time per business. Without it, a merge and a new order could
+ * miss each other, or two orders could create the same lead twice.
+ */
+export async function lockLeads(businessId: string, tx: Prisma.TransactionClient): Promise<void> {
+  await tx.$queryRaw`
+    SELECT id FROM businesses WHERE id = ${businessId}::uuid FOR NO KEY UPDATE`;
+}

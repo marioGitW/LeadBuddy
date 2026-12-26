@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPrismaClient } from "../client.ts";
 import type { Prisma } from "../generated/prisma/client.ts";
 import type { OrderStatus } from "../generated/prisma/enums.ts";
-import { countLeads, LEADS_PAGE_SIZE, listLeads, setLeadStatus } from "./leads.ts";
+import { countLeads, LEADS_PAGE_SIZE, listLeads, mergeLeads, setLeadStatus } from "./leads.ts";
 
 const db = createPrismaClient();
 const businessIds: string[] = [];
@@ -126,5 +126,59 @@ describe("lead status", () => {
     const lead = await newLead();
     expect(await setLeadStatus(otherId, db, lead.id, "lost")).toBe("not_found");
     expect((await leadById(lead.id))?.status).toBe("new");
+  });
+});
+
+describe("merging leads", () => {
+  it("keeps the lead from Instagram, whichever one the user opened", async () => {
+    for (const openInstagramLead of [true, false]) {
+      const suffix = openInstagramLead ? "a" : "b";
+      const fromComment = await newInstagramLead(`ana_${suffix}`, { status: "contacted" });
+      const fromOrder = await newLead({ username: `anna_${suffix}`, status: "ordered" });
+      const order = await newOrder(fromOrder.id);
+      const message = await db.dmMessage.create({
+        data: { businessId, leadId: fromOrder.id, direction: "inbound", text: "Здраво" },
+      });
+
+      const [opened, typed] = openInstagramLead
+        ? [fromComment, fromOrder]
+        : [fromOrder, fromComment];
+      expect(await mergeLeads(businessId, db, opened.id, typed.username!)).toBe("merged");
+
+      expect(await leadById(fromOrder.id)).toBeNull();
+      expect(await leadById(fromComment.id)).toMatchObject({
+        username: `ana_${suffix}`,
+        igScopedUserId: `ig_ana_${suffix}`,
+        status: "ordered",
+        firstCommentId: fromComment.firstCommentId,
+      });
+      // The order now also knows which post it came from.
+      expect(await db.order.findUnique({ where: { id: order.id } })).toMatchObject({
+        leadId: fromComment.id,
+        postId: fromComment.firstPostId,
+      });
+      expect(await db.dmMessage.findUnique({ where: { id: message.id } })).toMatchObject({
+        leadId: fromComment.id,
+      });
+    }
+  });
+
+  it("does not forget that a private reply was sent", async () => {
+    const sentAt = new Date("2026-12-01T10:00:00Z");
+    const lead = await newLead({ username: "tester_1" });
+    await newLead({ username: "tester_2", privateReplySentAt: sentAt });
+    expect(await mergeLeads(businessId, db, lead.id, "tester_2")).toBe("merged");
+    expect((await leadById(lead.id))?.privateReplySentAt).toEqual(sentAt);
+  });
+
+  it("refuses two Instagram users, itself, unknown names and other businesses", async () => {
+    const first = await newInstagramLead("prv", {});
+    await newInstagramLead("vtor", {});
+    await newLead({ businessId: otherId, username: "tugj" });
+    expect(await mergeLeads(businessId, db, first.id, "vtor")).toBe("both_from_instagram");
+    expect(await mergeLeads(businessId, db, first.id, "prv")).toBe("unknown_username");
+    expect(await mergeLeads(businessId, db, first.id, "tugj")).toBe("unknown_username");
+    expect(await mergeLeads(otherId, db, first.id, "tugj")).toBe("not_found");
+    expect(await db.lead.count({ where: { username: { in: ["prv", "vtor", "tugj"] } } })).toBe(3);
   });
 });

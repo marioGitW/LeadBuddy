@@ -42,6 +42,8 @@ export {
   listLeads,
   MANUAL_LEAD_STATUSES,
   type ManualLeadStatus,
+  mergeLeads,
+  type MergeLeadsResult,
   setLeadStatus,
 } from "./queries/leads.ts";
 export {
