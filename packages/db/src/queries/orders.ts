@@ -2,6 +2,14 @@ import type { PrismaClient } from "../generated/prisma/client.ts";
 import { calculateOrder } from "../pricing.ts";
 import { lockLeads } from "./leads.ts";
 
+/** The business behind an order page. It is found by its address, before any other query. */
+export function findBusinessBySlug(
+  db: PrismaClient,
+  slug: string,
+): Promise<{ id: string; name: string } | null> {
+  return db.business.findUnique({ where: { slug }, select: { id: true, name: true } });
+}
+
 /** What a buyer sends from the order page. Prices are not in it on purpose (PRD.md AC-O6). */
 export type OrderPageInput = {
   items: { productId: string; variantId: string | null; quantity: number }[];

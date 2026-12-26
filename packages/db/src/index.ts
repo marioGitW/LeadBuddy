@@ -56,6 +56,7 @@ export {
 } from "./queries/leads.ts";
 export {
   createOrderFromPage,
+  findBusinessBySlug,
   type OrderItemProblem,
   type OrderPageInput,
   type OrderPageResult,
