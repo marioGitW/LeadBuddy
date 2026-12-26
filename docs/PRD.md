@@ -114,8 +114,8 @@ AC:
 - AC-O2: Test accounts (Instagram Tester role) get exactly one private reply: "За нарачка пратете ни адреса, телефон и ден". Only if private messages are on in settings.
 - AC-O3: When a tester replies, the AI extracts address, phone and day. An order with `source = dm` is created. Missing fields go to a human.
 - AC-O4: Non-tester buyers get a public reply that points to the link in bio. No DM is sent to them.
-- AC-O5: The public order page has product, variant, quantity, name, phone, city, address and Instagram username. It works without login.
-- AC-O6: Price, active promotion and delivery price are calculated on the server from the knowledge base. The buyer cannot change them.
+- AC-O5: The public order page has product, variant, quantity, name, phone, city, address and Instagram username. It works without login. One order can have several products. A product that is out of stock cannot be ordered. An order does not change the stock, the owner updates it by hand.
+- AC-O6: Price, active promotion and delivery price are calculated on the server from the knowledge base. The buyer cannot change them. A promotion with a fixed amount is taken off each piece, the same as in AI replies. Delivery is paid once and is not discounted.
 - AC-O7: The order (`source = order_page`) is linked to the lead with the same username in that business. If none exists, a new lead is created. A user can merge two leads by hand, by typing the username of the other one. The lead that comes from a comment stays and gets the orders and messages of both. Two leads that both come from comments are different Instagram users and cannot be merged.
 - AC-O8: Every order stores `post_id` (from the lead's first comment, or null if unknown).
 - AC-O9: Status order is strict: `new`, `confirmed`, `shipped`, `paid`. `cancelled` is allowed from any status before `paid`. Any other change is rejected.

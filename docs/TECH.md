@@ -65,7 +65,8 @@ leadbuddy/
 - The 403 page needs the experimental Next.js option `authInterrupts` in `next.config.ts`. Check it when Next.js is upgraded.
 - Access checks read the user and role from the database on every request. The role in the session is from login time, so a removed user or a changed role takes effect at once. A new password does not end sessions that are already open. To cut access at once, delete the user.
 - A failed call returns `{ "error": "...", "fields": { "variants.0.value": "..." } }` with the text in Macedonian. `fields` is there only for validation errors. Statuses: 400 invalid input, 401 not logged in, 403 not the owner, 404 not found in this business, 409 in conflict with saved data, 429 too many tries, 503 the job queue is not available.
-- Registration is the only endpoint in the table below that works without login. Its limit of 10 tries in an hour for one IP address is counted in memory (`src/lib/rate-limit.ts`), so a restart of the web app clears it. Behind the tunnel the address comes from the `CF-Connecting-IP` header.
+- Registration and the public order page are the only endpoints in the table below that work without login. Each has a limit of 10 tries in an hour for one IP address, counted in memory (`src/lib/rate-limit.ts`), so a restart of the web app clears it. Behind the tunnel the address comes from the `CF-Connecting-IP` header.
+- The public order page is `/order/{slug}`. The home page of the dashboard shows the link. Prices of orders and of AI replies come from the same file, `packages/db/src/pricing.ts`. The order page also uses it in the browser to show the total, and the server calculates it again.
 - Calendar days (promotions, the daily AI limit) are counted in Europe/Skopje with `packages/db/src/skopje-day.ts`.
 
 | Endpoint | Who | What it does |
@@ -82,6 +83,7 @@ leadbuddy/
 | `POST /api/comments/{id}` | Every user | `action` is `reply` (with `text`, at most 1000 characters, our own limit), `hide` or `ignore`. `reply` and `hide` store a pending row in `replies`, queue `send-reply` and answer 202. 409 when the comment is not analyzed yet or someone already handled it |
 | `PATCH /api/leads/{id}` | Every user | Changes the `status` to `new`, `contacted` or `lost`. 409 while the lead has an order that is not cancelled |
 | `POST /api/leads/{id}/merge` | Every user | Merges the lead with the one that has `username` (AC-O7). 404 when there is no such lead, 409 when both come from comments |
+| `POST /api/order-page/{slug}` | Everyone | Saves an order from the public order page (AC-O5 to AC-O8) and answers 201 with the prices from the server. 404 for an unknown address, 409 when a product, its stock or the city is not available any more |
 | `POST /api/register` | Everyone | Creates a business with its owner and logs the owner in (AC-S13). 409 for a used address or email |
 
 ## 4. Environment variables
@@ -261,7 +263,7 @@ Worker structure (`apps/worker/src`):
 - `jobs/` holds one handler per job. Each takes the `businessId` from the payload and scopes every query to it. Retries: 429 and 5xx from Instagram are retried with backoff, other errors mark the reply or post as failed.
 - `send-reply` sends only replies with status `pending`. A failed reply is never sent later by itself, because the user may have sent another one since.
 - Instagram tokens are encrypted with `packages/db/src/token-crypto.ts` (section 11), because the seed needs it too. `lib/automation.ts` holds the automation level rules (PRD.md AC-C6 to AC-C9).
-- `extract-order` only logs the extracted fields for now. Creating the `dm` order needs the server-side price calculation that comes with the orders feature.
+- `extract-order` only logs the extracted fields for now. Creating the `dm` order comes with the DM flow and will use the price calculation in `packages/db/src/pricing.ts`.
 - Run it with `pnpm dev:worker`. Handler tests in `jobs/jobs.test.ts` run against the local Postgres, so `pnpm test` needs `docker compose up -d postgres`.
 
 ## 8. Logging

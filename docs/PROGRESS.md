@@ -26,12 +26,13 @@ Where the work stands. New to the project: start with the setup in `README.md`. 
 | 2026-12-24 | Registration: anyone can create a business and becomes its owner (AC-S13). Setup and knowledge base is finished, except the Instagram connection, which is under Integration work |
 | 2026-12-24 | Comments inbox: tabs, suggested replies, approve, edit, hide, ignore and trying again after a failure (AC-C10, AC-C12). The web app queues replies with pg-boss and the worker sends them to the mocked Instagram. The demo business has a connected demo account |
 | 2026-12-26 | Leads: list with tabs, status changes by hand and merging of two leads (AC-O7, AC-O11). A buyer who ordered first and comments later keeps one lead (AC-O1) |
+| 2026-12-26 | Public order page `/order/{slug}`: several products, prices calculated on the server, orders linked to a lead and its post, limit per visitor (AC-O5 to AC-O8). AI replies and orders use the same price calculation |
 
 ## In progress
 
 | Who | What |
 |---|---|
-| Filip Stankovski | Public order page |
+| - | Nothing right now |
 
 ## Next
 
@@ -39,7 +40,7 @@ Setup is finished. Before the features, someone adds the AI keys to their `.env`
 
 Features, in the MVP order from `PRD.md` section 6:
 
-1. Public order page with server-side prices, orders and status changes
+1. Orders screen with status changes (AC-O9)
 2. Posts: photo upload with crop, three caption suggestions, scheduled publishing
 3. DM flow for testers: order from the extracted message (`extract-order`)
 4. Evaluation benchmark (D12): labeled comment set and evaluation script, then choose `GEMINI_MODEL` and `GROQ_MODEL`
