@@ -1,3 +1,4 @@
+import { leadForComment } from "@leadbuddy/db";
 import { BUYING_INTENTS, decideAutomation } from "../lib/automation.ts";
 import type { JobContext } from "./context.ts";
 import { JOB, type JobPayloads } from "./names.ts";
@@ -105,17 +106,11 @@ export async function analyzeComment(
 
     // At most one lead per Instagram user per business (AC-O1).
     const lead = isLead
-      ? await tx.lead.upsert({
-          where: { businessId_igScopedUserId: { businessId, igScopedUserId: comment.igUserId } },
-          create: {
-            businessId,
-            igScopedUserId: comment.igUserId,
-            username,
-            firstCommentId: commentId,
-            firstPostId: comment.postId,
-          },
-          update: {},
-          select: { id: true, privateReplySentAt: true },
+      ? await leadForComment(businessId, tx, {
+          id: commentId,
+          postId: comment.postId,
+          igUserId: comment.igUserId,
+          username,
         })
       : null;
 

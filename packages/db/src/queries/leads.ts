@@ -151,3 +151,43 @@ export async function lockLeads(businessId: string, tx: Prisma.TransactionClient
   await tx.$queryRaw`
     SELECT id FROM businesses WHERE id = ${businessId}::uuid FOR NO KEY UPDATE`;
 }
+
+/**
+ * The lead of a buyer who wrote a comment. A buyer who first ordered on the order page has a
+ * lead with only a username, which is used again, so nobody is saved twice (PRD.md AC-O1).
+ */
+export async function leadForComment(
+  businessId: string,
+  tx: Prisma.TransactionClient,
+  comment: { id: string; postId: string; igUserId: string; username: string | null },
+): Promise<{ id: string; privateReplySentAt: Date | null }> {
+  await lockLeads(businessId, tx);
+  const select = { id: true, privateReplySentAt: true } satisfies Prisma.LeadSelect;
+  const { igUserId, username } = comment;
+  const fromComment = { firstCommentId: comment.id, firstPostId: comment.postId };
+
+  const known = await tx.lead.findFirst({
+    where: { businessId, igScopedUserId: igUserId },
+    select,
+  });
+  if (known) return known;
+
+  const fromOrderPage = username
+    ? await tx.lead.findFirst({
+        where: { businessId, username, igScopedUserId: null },
+        orderBy: { id: "asc" },
+        select: { id: true },
+      })
+    : null;
+  if (fromOrderPage) {
+    return tx.lead.update({
+      where: { id: fromOrderPage.id, businessId },
+      data: { igScopedUserId: igUserId, ...fromComment },
+      select,
+    });
+  }
+  return tx.lead.create({
+    data: { businessId, igScopedUserId: igUserId, username, ...fromComment },
+    select,
+  });
+}

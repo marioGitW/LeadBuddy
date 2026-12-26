@@ -39,6 +39,7 @@ export {
 export {
   countLeads,
   type LeadDetails,
+  leadForComment,
   listLeads,
   MANUAL_LEAD_STATUSES,
   type ManualLeadStatus,

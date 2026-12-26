@@ -258,6 +258,24 @@ describe("analyze-comment", () => {
     expect(enqueued).toHaveLength(0);
   });
 
+  it("uses the lead from the order page when the same buyer comments", async () => {
+    const lead = await db.lead.create({
+      data: { businessId, username: "buyer_ordered", status: "ordered" },
+    });
+    const comment = await newComment("Buyer_Ordered");
+    await analyzeComment(context(fakeAi({})), { businessId, commentId: comment.id });
+
+    const leads = await db.lead.findMany({ where: { businessId, username: "buyer_ordered" } });
+    expect(leads).toHaveLength(1);
+    expect(leads[0]).toMatchObject({
+      id: lead.id,
+      igScopedUserId: "test_user_Buyer_Ordered",
+      firstCommentId: comment.id,
+      firstPostId: postId,
+      status: "ordered",
+    });
+  });
+
   it("queues the private reply for a tester", async () => {
     const comment = await newComment(tester);
     await analyzeComment(context(fakeAi({})), { businessId, commentId: comment.id });
