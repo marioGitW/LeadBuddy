@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getDashboardSummary } from "@leadbuddy/db";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/current-user";
@@ -24,6 +25,12 @@ export default async function DashboardPage() {
         <h1 className="text-2xl font-semibold">{summary.business.name}</h1>
         <p className="text-sm text-muted-foreground">
           Ниво на автоматизација: {summary.business.automationLevel}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Страница за нарачки, за линкот во профилот на Instagram:{" "}
+          <Link href={`/order/${summary.business.slug}`} target="_blank" className="underline">
+            /order/{summary.business.slug}
+          </Link>
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
