@@ -2,6 +2,13 @@ export { createPrismaClient } from "./client.ts";
 export { Prisma, PrismaClient } from "./generated/prisma/client.ts";
 export * from "./generated/prisma/enums.ts";
 export { buildAliasesNormalized, normalizeText } from "./normalize.ts";
+export {
+  calculateOrder,
+  type Discount,
+  discountedPrice,
+  type PricedLine,
+  promotionFor,
+} from "./pricing.ts";
 export { JOB, type JobName, type JobPayloads } from "./jobs.ts";
 export {
   answerComment,
