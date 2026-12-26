@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPrismaClient } from "../client.ts";
-import { createOrderFromPage, type OrderPageInput } from "./orders.ts";
+import { createOrderFromPage, getOrderPage, type OrderPageInput } from "./orders.ts";
 
 const db = createPrismaClient();
 const now = new Date("2026-12-26T12:00:00Z");
@@ -98,6 +98,26 @@ const problemsOf = async (items: OrderPageInput["items"]) => {
   const result = await order("problem", { items });
   return result.status === "wrong_items" ? Object.fromEntries(result.problems) : result.status;
 };
+
+describe("order page", () => {
+  it("shows what can be bought now, without archived products and stock numbers", async () => {
+    const page = await getOrderPage(shop.id, db, now);
+    expect(page.products.map((p) => p.name)).toEqual(["Букет", "Мече"]);
+    expect(page.products[0]!.options).toEqual([
+      { variantId: shop.variant("црвени"), value: "црвени", price: 1000, inStock: true },
+      { variantId: shop.variant("бели"), value: "бели", price: 1000, inStock: true },
+      { variantId: shop.variant("голем"), value: "голем", price: 1600, inStock: true },
+    ]);
+    expect(page.products[1]).toEqual({
+      id: shop.bear,
+      name: "Мече",
+      description: null,
+      options: [{ variantId: null, value: null, price: 650, inStock: true }],
+    });
+    expect(page.zones.map((z) => z.city)).toEqual(["Куманово"]);
+    expect(page.promotions.map((p) => p.discountAmount)).toEqual([100]);
+  });
+});
 
 describe("order from the order page", () => {
   it("takes every price from the knowledge base", async () => {

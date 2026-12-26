@@ -57,7 +57,9 @@ export {
 export {
   createOrderFromPage,
   findBusinessBySlug,
+  getOrderPage,
   type OrderItemProblem,
+  type OrderPageData,
   type OrderPageInput,
   type OrderPageResult,
 } from "./queries/orders.ts";

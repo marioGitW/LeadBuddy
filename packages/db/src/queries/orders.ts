@@ -10,6 +10,55 @@ export function findBusinessBySlug(
   return db.business.findUnique({ where: { slug }, select: { id: true, name: true } });
 }
 
+/** What the order page shows. Exact stock numbers stay private. */
+export async function getOrderPage(businessId: string, db: PrismaClient, now: Date) {
+  const [products, zones, promotions] = await Promise.all([
+    db.product.findMany({
+      where: { businessId, archivedAt: null },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        price: true,
+        stock: true,
+        variants: {
+          select: { id: true, value: true, priceDelta: true, stock: true },
+          orderBy: { id: "asc" },
+        },
+      },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+    }),
+    db.deliveryZone.findMany({
+      where: { businessId },
+      select: { id: true, city: true, price: true, deliveryTime: true },
+      orderBy: { city: "asc" },
+    }),
+    db.promotion.findMany({
+      where: { businessId, startsAt: { lte: now }, endsAt: { gt: now } },
+      select: { title: true, productId: true, discountPercent: true, discountAmount: true },
+    }),
+  ]);
+  return {
+    products: products.map(({ variants, price, stock, ...product }) => ({
+      ...product,
+      /** What can be bought: every variant, or the product itself when it has none. */
+      options:
+        variants.length === 0
+          ? [{ variantId: null, value: null, price, inStock: stock > 0 }]
+          : variants.map((v) => ({
+              variantId: v.id,
+              value: v.value,
+              price: price + v.priceDelta,
+              inStock: (v.stock ?? stock) > 0,
+            })),
+    })),
+    zones,
+    promotions,
+  };
+}
+
+export type OrderPageData = Awaited<ReturnType<typeof getOrderPage>>;
+
 /** What a buyer sends from the order page. Prices are not in it on purpose (PRD.md AC-O6). */
 export type OrderPageInput = {
   items: { productId: string; variantId: string | null; quantity: number }[];
