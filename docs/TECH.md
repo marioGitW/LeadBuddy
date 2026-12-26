@@ -80,6 +80,8 @@ leadbuddy/
 | `POST /api/users`, `PUT` and `DELETE /api/users/{id}` | Owner | Adds, changes or deletes a user. An empty `password` in `PUT` keeps the current one. 409 for a used email, or when owners demote or delete themselves |
 | `PUT /api/account/password` | Every user | Changes the user's own password. Needs the current one |
 | `POST /api/comments/{id}` | Every user | `action` is `reply` (with `text`, at most 1000 characters, our own limit), `hide` or `ignore`. `reply` and `hide` store a pending row in `replies`, queue `send-reply` and answer 202. 409 when the comment is not analyzed yet or someone already handled it |
+| `PATCH /api/leads/{id}` | Every user | Changes the `status` to `new`, `contacted` or `lost`. 409 while the lead has an order that is not cancelled |
+| `POST /api/leads/{id}/merge` | Every user | Merges the lead with the one that has `username` (AC-O7). 404 when there is no such lead, 409 when both come from comments |
 | `POST /api/register` | Everyone | Creates a business with its owner and logs the owner in (AC-S13). 409 for a used address or email |
 
 ## 4. Environment variables
