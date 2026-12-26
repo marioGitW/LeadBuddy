@@ -55,6 +55,12 @@ export {
   setLeadStatus,
 } from "./queries/leads.ts";
 export {
+  createOrderFromPage,
+  type OrderItemProblem,
+  type OrderPageInput,
+  type OrderPageResult,
+} from "./queries/orders.ts";
+export {
   createProduct,
   getProduct,
   listProducts,
